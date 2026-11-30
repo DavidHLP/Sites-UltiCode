@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {contentPage, layout, renderMarkdown, tableOfContents} from '../scripts/content/render-content.mjs';
-import {repository, sourceCommit, sourceDate, sourceRoutes} from '../content/site-config.mjs';
+import {origin, repository, sourceCommit, sourceDate, sourceRoutes} from '../content/site-config.mjs';
 import {guides} from '../content/guides.mjs';
 import {projectPages} from '../content/project.mjs';
 import {evaluationPages} from '../content/evaluation.mjs';
@@ -86,11 +86,99 @@ test('only the institutional matrix has explicit stacked column labels and retai
   const rows = matrix.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/)[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g);
   for (const [, row] of rows) {
     assert.deepEqual([...row.matchAll(/data-label="([^"]+)"/g)].map(([, label]) => label), ['问题', '公开依据', '待验证']);
+    assert.deepEqual([...row.matchAll(/data-label-en="([^"]+)"/g)].map(([, label]) => label), ['Question', 'Public evidence', 'To verify']);
     assert.match(row, /<th\b[^>]*scope="row"/);
   }
   assert.equal((matrix.match(/scope="col"/g) || []).length, 3);
   for (const page of pages.filter(page => page !== institutions)) {
     assert.doesNotMatch(contentPage(page), /institution-matrix|data-label=/, page.path);
+  }
+});
+
+function bilingualProjectPage(path) {
+  const pages = [...guides, ...projectPages, ...evaluationPages];
+  const page = pages.find(candidate => candidate.path === path);
+  assert.ok(page, `Page remains at ${path}`);
+  const en = layout(page, contentPage(page));
+  const zh = localizeHtml(en, {
+    messages: {...homeTranslations, ...projectTranslations, ...uiTranslations, ...extraTranslations},
+    paths: new Set(pages.map(candidate => candidate.path)),
+  });
+  return [en, zh];
+}
+
+test('institution and evaluation decisions appear directly below the title in both languages', () => {
+  for (const path of ['/institutions/', '/evaluation/']) {
+    const [en, zh] = bilingualProjectPage(path);
+    for (const [html, expected] of [
+      [en, ['Self-hosted', 'MIT license', 'No managed SLA', 'Sandboxed judging; production isolation to verify']],
+      [zh, ['自托管', 'MIT 许可', '无托管 SLA', '沙箱判题；生产隔离待验证']],
+    ]) {
+      const summary = html.match(/<\/h1>\s*<ul\b[^>]*>([\s\S]*?)<\/ul>/)?.[1];
+      assert.ok(summary, path);
+      assert.deepEqual([...summary.matchAll(/<li>([^<]+)<\/li>/g)].map(([, item]) => item), expected, path);
+    }
+  }
+});
+
+test('the first prose paragraph offers both localized review downloads and the pilot keeps its four steps', () => {
+  for (const path of ['/institutions/', '/evaluation/']) {
+    const [en, zh] = bilingualProjectPage(path);
+    for (const [html, suffix] of [[en, ''], [zh, '.zh-CN']]) {
+      const paragraph = html.match(/<div class="prose">[\s\S]*?<p>([\s\S]*?)<\/p>/)?.[1];
+      assert.ok(paragraph, path);
+      for (const resource of ['pack', 'checklist']) {
+        assert.ok(paragraph.includes(`href="/resources/institutional-review-${resource}${suffix}.md" download`), path);
+      }
+      if (path === '/institutions/') {
+        const pilot = html.match(/<section aria-labelledby="pilot-sequence">([\s\S]*?)<\/section>/)?.[1];
+        assert.ok(pilot);
+        assert.equal([...pilot.matchAll(/<li>/g)].length, 4);
+      }
+    }
+  }
+});
+
+test('cost and availability starts with four budget lines in both languages', () => {
+  const [en, zh] = bilingualProjectPage('/pricing/');
+  for (const [html, expected] of [
+    [en, ['Infrastructure', 'Operations', 'Institutional review', 'Optional model services']],
+    [zh, ['基础设施', '运营维护', '机构评审', '可选模型服务']],
+  ]) {
+    const budget = html.match(/<div class="prose">\s*<section aria-labelledby="pricing-budget">([\s\S]*?)<\/section>/)?.[1];
+    assert.ok(budget);
+    assert.deepEqual([...budget.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(([, label]) => label), expected);
+  }
+});
+
+test('cost and availability states the service limits before linking to GitHub', () => {
+  const [en, zh] = bilingualProjectPage('/pricing/');
+  for (const [html, limits] of [
+    [en, 'This site does not list prices, sell hosting, or offer an SLA.'],
+    [zh, '本站不标价、不卖托管、不提供 SLA。'],
+  ]) {
+    const prose = html.match(/<div class="prose">([\s\S]*?)<\/div><p class="document-end">/)?.[1];
+    assert.ok(prose?.includes(limits));
+    assert.ok(prose.indexOf(`href="${repository}"`) > prose.indexOf(limits));
+    assert.doesNotMatch(prose.replace(limits, ''), /<table\b|pricing-card|price-comparison|[$€£¥￥]\s*\d|\d\s*(?:USD|CNY|元)|\d+(?:\.\d+)?%\s*(?:uptime|可用率)|\bSLA\b|service.level agreement|服务等级协议|(?:starter|professional|enterprise)\s+(?:plan|tier)/i);
+  }
+});
+
+test('the cost route stays at /pricing/ and its page navigation uses one label', () => {
+  const [en, zh] = bilingualProjectPage('/pricing/');
+  const [institutionsEn, institutionsZh] = bilingualProjectPage('/institutions/');
+  for (const [html, institutions, route, label] of [
+    [en, institutionsEn, '/pricing/', 'Cost and availability'],
+    [zh, institutionsZh, '/zh-CN/pricing/', '成本与可用方式'],
+  ]) {
+    assert.ok(html.includes(`rel="canonical" href="${origin}${route}"`));
+    for (const navigation of [
+      html.match(/<aside class="docs-sidebar">([\s\S]*?)<\/aside>/)?.[1],
+      html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1],
+      institutions.match(/<section aria-labelledby="pilot-materials">([\s\S]*?)<\/section>/)?.[1],
+    ]) {
+      assert.ok(navigation?.includes(`<a href="${route}">${label}</a>`), route);
+    }
   }
 });
 

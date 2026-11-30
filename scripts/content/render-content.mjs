@@ -1,6 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import path from 'node:path';
-import {screenshotProvenance} from '../../content/project.mjs';
+import {costAndAvailabilityLabel, screenshotProvenance} from '../../content/project.mjs';
 import {origin, repository, sourceCommit, sourceDate, sourceRoutes} from '../../content/site-config.mjs';
 import {guideIntros} from '../../content/locales/zh-home-guides.mjs';
 import {projectIntros} from '../../content/locales/zh-project.mjs';
@@ -151,7 +151,7 @@ export function footer() {
         <p id="footer-institutions">Institutional resources</p>
         <a href="/institutions/">Institutional evaluation</a>
         <a href="/deployment/">Deployment</a>
-        <a href="/pricing/">Costs and availability</a>
+        <a href="/pricing/">${costAndAvailabilityLabel}</a>
         <a href="/contact/">Contact the project</a>
       </nav>
       <nav aria-labelledby="footer-policy">
@@ -168,7 +168,7 @@ export function footer() {
   </footer>`;
 }
 
-const sidebar = `<aside class="docs-sidebar"><nav aria-label="Documentation navigation"><p>Start here</p><a href="/get-started/">Getting started</a><a href="/docs/first-submission/">First submission</a><a href="/docs/practice-and-community/">Practice and community</a><a href="/docs/contests/">Contests</a><a href="/docs/administration/">Administration</a><a href="/docs/troubleshooting/">Troubleshooting</a><p>Evaluate and operate</p><a href="/product/">Product and boundaries</a><a href="/institutions/">For institutions</a><a href="/deployment/">Deployment</a><a href="/security/">Security</a><a href="/pricing/">Costs</a><p>Source library · 中文</p><a href="/docs/source/product/">Product and domain</a><a href="/docs/source/architecture/">Architecture</a><a href="/docs/source/development/">Development</a><a href="/docs/source/operations/">Operations</a><a href="/docs/source/reference/">API and authentication</a><p>Open source</p><a href="/updates/">Updates</a><a href="/community/">Contribute</a><a href="/licensing/">License</a></nav></aside>`;
+const sidebar = `<aside class="docs-sidebar"><nav aria-label="Documentation navigation"><p>Start here</p><a href="/get-started/">Getting started</a><a href="/docs/first-submission/">First submission</a><a href="/docs/practice-and-community/">Practice and community</a><a href="/docs/contests/">Contests</a><a href="/docs/administration/">Administration</a><a href="/docs/troubleshooting/">Troubleshooting</a><p>Evaluate and operate</p><a href="/product/">Product and boundaries</a><a href="/institutions/">For institutions</a><a href="/deployment/">Deployment</a><a href="/security/">Security</a><a href="/pricing/">${costAndAvailabilityLabel}</a><p>Source library · 中文</p><a href="/docs/source/product/">Product and domain</a><a href="/docs/source/architecture/">Architecture</a><a href="/docs/source/development/">Development</a><a href="/docs/source/operations/">Operations</a><a href="/docs/source/reference/">API and authentication</a><p>Open source</p><a href="/updates/">Updates</a><a href="/community/">Contribute</a><a href="/licensing/">License</a></nav></aside>`;
 
 const documentIntros = {...guideIntros, ...projectIntros};
 const sourceFiles = new Map(Object.entries(sourceRoutes).map(([file, route]) => [route, file]));
@@ -215,10 +215,13 @@ export function contentPage(page) {
       <div><dt>Next step</dt><dd>${next}</dd></div>
     </dl>`;
   }
+  const decisionSummary = page.decisionSummary
+    ? `<ul class="decision-summary" role="list" aria-label="Decision summary">${page.decisionSummary.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+    : '';
   const links = tableOfContents(body).map(item => `<a${page.lang ? ' data-original-label' : ''} href="#${escapeHtml(item.id)}">${escapeHtml(item.title)}</a>`).join('');
   const mobileOutline = links ? `<details class="page-outline-mobile"><summary>On this page</summary><nav aria-label="On this page">${links}</nav></details>` : '';
   const desktopOutline = links ? `<aside class="page-outline"><nav aria-label="On this page"><p>On this page</p>${links}</nav></aside>` : '';
-  return `<main id="main" class="wrap document-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/docs/">Resources</a><span aria-hidden="true">/</span><span>${escapeHtml(page.label || page.title)}</span></nav><div class="docs-layout">${sidebar}<article class="document-article"><header class="document-heading"><p class="section-label">${escapeHtml(page.label || 'Project resource')}</p><h1>${escapeHtml(page.title)}</h1>${intro}</header>${mobileOutline}<div class="prose">${wrapTables(body, page.title)}</div><p class="document-end">Source-based guidance, not a production acceptance report. <a href="${repository}/issues">Suggest a correction ↗</a></p></article>${desktopOutline}</div></main>`;
+  return `<main id="main" class="wrap document-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/docs/">Resources</a><span aria-hidden="true">/</span><span>${escapeHtml(page.label || page.title)}</span></nav><div class="docs-layout">${sidebar}<article class="document-article"><header class="document-heading"><p class="section-label">${escapeHtml(page.label || 'Project resource')}</p><h1>${escapeHtml(page.title)}</h1>${decisionSummary}${intro}</header>${mobileOutline}<div class="prose">${wrapTables(body, page.title)}</div><p class="document-end">Source-based guidance, not a production acceptance report. <a href="${repository}/issues">Suggest a correction ↗</a></p></article>${desktopOutline}</div></main>`;
 }
 
 const dialogs = `<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-heading"><h2 id="search-title">Find your next step.</h2><button class="dialog-close" type="button" aria-label="Close search">×</button></div><label class="search-label" for="site-search">Search guides, product information and source documentation</label><input id="site-search" type="search" placeholder="Try deployment, authentication or 备份" autocomplete="off"><p class="search-count" id="search-count" role="status">Search runs in your browser. Queries are not sent to an analytics service.</p><ul class="search-results" id="search-results"></ul></dialog><dialog id="privacy-dialog" aria-labelledby="privacy-title"><div class="dialog-heading"><h2 id="privacy-title">A small choice.</h2><button class="dialog-close" type="button" aria-label="Close analytics preferences">×</button></div><p>Optional analytics count promotional button clicks by day. We do not store your search terms, account, email, IP address, referrer or browsing history in these counters.</p><p>Your choice stays in this browser. Declining does not change access to the website. <a href="/privacy/">Read website privacy</a>.</p><div class="privacy-actions"><button class="button primary" id="analytics-allow" type="button">Allow aggregate click counts</button><button class="button secondary" id="analytics-decline" type="button">Keep analytics off</button></div><p id="analytics-choice" role="status"></p></dialog>`;

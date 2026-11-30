@@ -215,6 +215,7 @@
 .document-heading h1{max-width:780px}
 .document-heading>p:last-child{margin-top:24px;max-width:68ch;font-size:var(--lead-size);line-height:var(--lead-line)}
 .document-heading .section-label{font-size:12px}
+.decision-summary{display:flex;flex-wrap:wrap;gap:4px 16px;max-width:68ch;margin:20px 0 0;padding:10px 14px;list-style:none;border:1px solid var(--rule);background:var(--wash);font-size:.875rem;font-weight:600}
 .document-intro{max-width:68ch;margin:24px 0 0;padding-block:12px;border-block:1px solid var(--rule);display:grid;gap:8px}
 .document-intro>div{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);align-items:baseline;gap:2px 12px}
 .document-intro dt{font-size:.875rem;font-weight:600;color:var(--ink-2)}
@@ -246,6 +247,7 @@
 .prose .align-center{text-align:center}
 .prose .align-right{text-align:right}
 .prose th{font-weight:600}
+.prose .institution-matrix tr>th:first-child{font-size:.9375rem}
 .prose td{color:var(--ink-2)}
 .prose thead{background:var(--wash)}
 .prose caption{text-align:left;margin-bottom:11px;color:var(--ink-2)}
