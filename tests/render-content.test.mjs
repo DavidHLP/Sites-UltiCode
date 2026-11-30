@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {renderMarkdown, tableOfContents} from '../scripts/content/render-content.mjs';
-import {sourceCommit} from '../content/site-config.mjs';
+import {layout, renderMarkdown, tableOfContents} from '../scripts/content/render-content.mjs';
+import {repository, sourceCommit, sourceDate} from '../content/site-config.mjs';
+import homeTranslations from '../content/locales/zh-home-guides.mjs';
+import extraTranslations from '../content/locales/zh-extra.mjs';
 import {localizeHtml, localizedUrl} from '../scripts/content/i18n.mjs';
 
 test('source Markdown cannot create executable HTML or unsafe links', () => {
@@ -55,4 +57,51 @@ test('translation escapes text and attributes while preserving source, code and 
   assert.match(output,/<pre><code>Send enquiry<\/code><\/pre>/);
   assert.match(output,/<section data-original-source lang="en"><p>Send enquiry<\/p><\/section>/);
   assert.match(output,/href="https:\/\/example.com\/\?a=1&amp;b=2"/);
+});
+
+test('the bilingual site menu provides native navigation and controls beside desktop language switching', () => {
+  const paths = new Set(['/docs/']);
+  const en = layout({path:'/docs/', title:'Docs', description:'Documentation'}, '<main id="main"></main>');
+  const zh = localizeHtml(en, {messages:{...homeTranslations, ...extraTranslations}, paths});
+
+  for (const [html, menuLabel, prefix, currentLanguage] of [[en, 'Menu', '', 'en'], [zh, '菜单', '/zh-CN', 'zh-CN']]) {
+    const header = html.match(/<header class="site-header\b[\s\S]*?<\/header>/)?.[0];
+    assert.ok(header);
+    assert.match(header, /class="brand"[\s\S]*data-search-open/);
+    const menu = header.match(/<details class="mobile-menu">([\s\S]*?)<\/details>/)?.[1];
+    assert.ok(menu);
+    assert.ok(menu.trimStart().startsWith(`<summary>${menuLabel}</summary>`));
+    assert.doesNotMatch(menu, /<details\b/);
+    assert.ok(menu.includes(`href="${prefix}/docs/" aria-current="page"`));
+    assert.match(menu, /data-language="en"[^>]*href="\/docs\/"[^>]*>EN<\/a>/);
+    assert.match(menu, /data-language="zh-CN"[^>]*href="\/zh-CN\/docs\/"[^>]*>中文<\/a>/);
+    assert.match(menu, new RegExp(`data-language="${currentLanguage}"[^>]*aria-current="page"`));
+    assert.match(menu, /<button[^>]*id="theme-toggle"/);
+    assert.match(menu, /<a[^>]*data-track="github"/);
+    assert.equal((header.match(/id="theme-toggle"/g) || []).length, 1);
+    assert.match(header, /<details class="language-switch">/);
+  }
+});
+
+test('footer link groups and colophon preserve source, license and analytics in both languages', () => {
+  const paths = new Set(['/docs/', '/licensing/', '/privacy/']);
+  const en = layout({path:'/docs/', title:'Docs', description:'Documentation'}, '<main id="main"></main>');
+  const zh = localizeHtml(en, {messages:{...homeTranslations, ...extraTranslations}, paths});
+
+  for (const [html, groups, snapshot, date, prefix] of [
+    [en, ['Project resources', 'Institutional resources', 'Policy resources'], 'Public source snapshot', sourceDate, ''],
+    [zh, ['项目资料', '机构资料', '政策资料'], '公开源码快照', extraTranslations[sourceDate], '/zh-CN'],
+  ]) {
+    const footer = html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(footer);
+    const [links, colophon] = footer.split('<div class="footer-colophon">');
+    assert.equal((links.match(/<nav\b/g) || []).length, 3);
+    for (const label of groups) assert.ok(links.includes(`>${label}</`), label);
+    assert.ok(links.includes(`href="${prefix}/privacy/"`));
+    assert.ok(colophon.includes(`href="${prefix}/licensing/"`));
+    assert.ok(colophon.includes(`href="${repository}/tree/${sourceCommit}"`));
+    const text = colophon.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    assert.ok(text.includes(`${snapshot} · ${date} · ${sourceCommit.slice(0,7)}`));
+    assert.match(colophon, /<button[^>]*data-privacy-open/);
+  }
 });
