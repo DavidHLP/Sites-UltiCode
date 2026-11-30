@@ -412,11 +412,68 @@
   outline: 2px solid var(--focus);
   outline-offset: 4px;
 }
-.hero > .product-figure {
-  grid-column: 1 / -1;
-  justify-self: center;
-  width: min(100%, 680px);
-  padding-top: 0;
+.hero-illustration {
+  min-width: 0;
+}
+.hero-illustration .caption-rule {
+  flex-shrink: 0;
+}
+.product-demo.demo-steps {
+  display: grid;
+  align-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 20px 16px 40px;
+  font-size: 12px;
+  line-height: var(--plate-meta-line);
+}
+.demo-step::marker {
+  color: var(--plate-ink-2);
+  font-family: var(--mono);
+}
+.demo-step + .demo-step {
+  border-top: 1px solid color-mix(in srgb, var(--plate), var(--plate-ink-2) 30%);
+  padding-top: 10px;
+}
+.demo-step h2 {
+  margin-bottom: 4px;
+  color: var(--plate-ink);
+  font: 600 1em/var(--plate-meta-line) var(--sans);
+}
+.demo-step .sample-data {
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 6px 0 0;
+}
+.demo-step pre {
+  margin-block: 6px;
+  font-family: var(--mono);
+  white-space: pre-wrap;
+}
+.demo-run {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  border-color: var(--btn-border);
+  padding: 6px 12px;
+}
+.demo-run:hover {
+  background: var(--btn-hover);
+}
+.demo-run:focus-visible {
+  outline-color: var(--plate-ink);
+}
+.demo-step .verdict {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.demo-step noscript p {
+  margin-top: 6px;
+  color: var(--plate-ink-2);
+}
+.evidence-section .offer-list {
+  margin-top: 32px;
 }
 
 @media (max-width: 480px) {
@@ -426,42 +483,8 @@
   .evidence-plate-caption .evidence-plate-meta {
     display: flex;
   }
-  .product-figure .product-demo {
+  .product-demo.demo-steps {
     min-height: 360px;
-  }
-  .product-figure .demo-toolbar {
-    padding-block: 4px;
-  }
-  .product-figure .problem-panel {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    padding: 8px 12px;
-    line-height: 1.4;
-  }
-  .product-figure .demo-label {
-    margin-bottom: 4px;
-  }
-  .product-figure .problem-panel > p {
-    margin-top: 4px;
-    line-height: 1.4;
-  }
-  .product-figure .problem-foot {
-    display: none;
-  }
-  .product-figure .editor-panel pre {
-    min-height: 0;
-    padding: 6px 12px;
-    line-height: 1.5;
-  }
-  .product-figure .editor-footer {
-    padding: 3px 12px;
-  }
-  .product-figure .verdict {
-    min-height: 56px;
-    padding: 6px 12px;
-    line-height: var(--plate-meta-line);
-  }
-  .product-figure .verdict-tag {
-    flex: none;
   }
 }
 
@@ -533,4 +556,4 @@ textarea{resize:vertical;line-height:1.7}
 }
 @media(max-width:800px){.docs-layout{padding-top:7px}.document-heading{margin-bottom:30px}.document-main{padding-bottom:50px}.project-paths{grid-template-columns:1fr;gap:30px;padding-block:50px}.project-status{font-size:12px;gap:20px}.prose pre{font-size:12px}.prose .update-list li{gap:18px}.contact-panel{padding:22px}}
 @media(max-width:480px){.project-status{flex-direction:column;gap:5px;padding-block:13px}.project-paths{padding-block:40px}.path-list a{font-size:15px}.breadcrumbs{padding-block:20px;gap:9px}.document-heading .section-label{font-size:12px}.document-heading>p:last-child{margin-top:18px}.prose h2{margin-top:35px}.prose th,.prose td{padding:11px;min-width:130px}.prose .button{font-size:12px;gap:15px}.prose pre{font-size:12px;padding-inline:13px}.callout{padding:15px}.search-results a{font-size:14px}.search-results p{font-size:12px}.update-list li{flex-direction:column;gap:5px!important}.update-list li a{font-size:12px}.contact-panel{padding:17px}.pilot-contact{margin:15px 0 0;display:block}dialog{max-height:calc(100dvh - 30px)}}
-.evidence-record{padding:30px 0;border-top:1px solid var(--rule);min-width:0}.evidence-record h3{margin-bottom:16px}.evidence-record p:not(.section-label){margin-bottom:20px}.evidence-context{margin-top:32px}.evidence-links{display:flex;flex-wrap:wrap;gap:14px 32px;list-style:none;padding:22px 0 0;margin:0;font-size:13px}.evidence-links a{display:inline-block;padding-block:8px}
+.evidence-links{display:flex;flex-wrap:wrap;gap:14px 32px;list-style:none;padding:22px 0 0;margin:0;font-size:13px}.evidence-links a{display:inline-block;padding-block:8px}

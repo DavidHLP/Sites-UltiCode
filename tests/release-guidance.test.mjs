@@ -33,9 +33,7 @@ test('previously cached screenshot failures use versioned image and full-size UR
       assert.ok(showcase.includes(`src="${url}"`), `${prefix}: versioned image ${name}`);
       assert.ok(showcase.includes(`href="${url}"`), `${prefix}: versioned full-size link ${name}`);
     }
-    for (const name of names.slice(0, 2)) {
-      assert.ok(pages[`${prefix}/`].includes(`src="/assets/screenshots/${name}?v=20261029"`), `${prefix}: homepage ${name}`);
-    }
+    assert.ok(pages[`${prefix}/`].includes('src="/assets/screenshots/console-problem-list.jpg?v=20261029"'), `${prefix}: homepage practice plate`);
   }
   for (const [path, html] of Object.entries(pages)) {
     for (const name of names) {
@@ -50,7 +48,7 @@ test('home and showcase render complete evidence plates in both languages', asyn
     ['', 'Open full image', 'Local development'],
     ['/zh-CN', '打开原图', '本地开发'],
   ]) {
-    for (const [route, count] of [['/', 6], ['/showcase/', upstream.screenshots.length + 11]]) {
+    for (const [route, count] of [['/', 4], ['/showcase/', upstream.screenshots.length + 11]]) {
       const html = pages[prefix + route];
       const plates = [...html.matchAll(/<figure class="evidence-plate\b[^"]*"[^>]*>([\s\S]*?)<\/figure>/g)];
       assert.equal(plates.length, count, prefix + route);
@@ -140,7 +138,57 @@ test('the local Landing screenshot ends the showcase with its warning and origin
   }
 });
 
-test('image loading reserves intrinsic space and prioritizes only the home hero', async () => {
+test('home plates show practice, the judging workspace, contests and community', async () => {
+  const pages = JSON.parse(await read('generated/site-pages.json'));
+  for (const prefix of ['', '/zh-CN']) {
+    const path = prefix + '/';
+    const html = pages[path];
+    assert.deepEqual(html.match(/management-problems\.jpg|submissions-audit-dark\.png|landing-light\.jpg/g) ?? [], [], path);
+    const screenshots = [...html.matchAll(/<img\b[^>]*\bsrc="\/assets\/screenshots\/([^"?]+)[^"]*"/g)];
+    assert.deepEqual(screenshots.map(([, name]) => name), [
+      'console-problem-list.jpg', 'problem-detail-dark.png', 'contests-dark.png', 'forum-list-light.png',
+    ], path);
+    const showcase = pages[prefix + '/showcase/'];
+    for (const [, id] of html.matchAll(/href="[^"]*\/showcase\/#([^"]+)"/g)) {
+      assert.ok(showcase.includes('id="' + id + '"'), path + ' showcase link #' + id);
+    }
+  }
+});
+
+test('home presents its review pack, evaluation and verification in one evidence section', async () => {
+  const pages = JSON.parse(await read('generated/site-pages.json'));
+  for (const prefix of ['', '/zh-CN']) {
+    const html = pages[prefix + '/'];
+    assert.doesNotMatch(html, /\bopportunities-section\b/, prefix + '/');
+    const sections = [...html.matchAll(/<section\b[^>]*aria-labelledby="evidence-title"[^>]*>([\s\S]*?)<\/section>/g)];
+    assert.equal(sections.length, 1, prefix + '/');
+    const [, review] = sections[0];
+    assert.match(review, /id="pilot-open"/);
+    assert.match(review, /data-track="review_download"/);
+    assert.ok(review.includes('href="' + prefix + '/verification/"'));
+  }
+});
+
+test('home hero leads with product and actions before a single three-step illustration', async () => {
+  const pages = JSON.parse(await read('generated/site-pages.json'));
+  for (const prefix of ['', '/zh-CN']) {
+    const hero = pages[prefix + '/'].match(/<section\b[^>]*aria-labelledby="hero-title"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    assert.ok(hero, prefix + '/');
+    assert.doesNotMatch(hero, /\bproduct-figure\b/, prefix + '/');
+    assert.match(hero, /class="intro-label"[\s\S]*<h1\b[\s\S]*class="hero-description"[\s\S]*data-track="hero_get_started"[\s\S]*data-track="hero_showcase"[\s\S]*<figure\b/);
+    assert.equal((hero.match(/<figure\b/g) || []).length, 1);
+    assert.doesNotMatch(hero, /<img\b/);
+    const steps = hero.match(/<ol\b[^>]*>([\s\S]*?)<\/ol>/)?.[1];
+    assert.ok(steps);
+    assert.equal((steps.match(/<li\b/g) || []).length, 3);
+    assert.match(steps, /id="run-sample"[\s\S]*id="sample-verdict" role="status"/);
+  }
+  for (const stylesheet of ['public/styles.css', 'public/site.css']) {
+    assert.doesNotMatch(await read(stylesheet), /\.product-figure[^{}]*\{[^}]*\border\s*:\s*-1/);
+  }
+});
+
+test('image loading reserves intrinsic space and defers plates below the home illustration', async () => {
   const pages = JSON.parse(await read('generated/site-pages.json'));
   for (const [route, html] of Object.entries(pages)) {
     const images = [...html.matchAll(/<img\b[^>]*>/g)].map(([img]) => img);
@@ -148,15 +196,7 @@ test('image loading reserves intrinsic space and prioritizes only the home hero'
       assert.match(img, /\bwidth="[1-9]\d*"/, route);
       assert.match(img, /\bheight="[1-9]\d*"/, route);
       assert.match(img, /\bloading="lazy"/, route);
-    }
-    const home = route === '/' || route === '/zh-CN/';
-    const highPriority = images.filter(img => img.includes('fetchpriority="high"'));
-    assert.equal(highPriority.length, home ? 1 : 0, route);
-    if (home) {
-      const hero = html.slice(html.indexOf('<section class="hero '), html.indexOf('<figure class="product-figure"'));
-      assert.ok(hero.includes(highPriority[0]), route);
-      const preview = await readFile(new URL(highPriority[0].match(/src="\/([^"?]+)[^"]*"/)[1], new URL('../public/', import.meta.url)));
-      assert.ok(preview.byteLength < 250_000, `${route}: ${preview.byteLength} hero image bytes`);
+      assert.doesNotMatch(img, /fetchpriority="high"/, route);
     }
   }
   const css = await read('public/site.css');
