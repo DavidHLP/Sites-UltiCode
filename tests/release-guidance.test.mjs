@@ -81,6 +81,63 @@ test('home and showcase render complete evidence plates in both languages', asyn
   }
 });
 
+const showcaseSections = ['practice-gallery', 'contests-gallery', 'submissions-gallery', 'community-contests-gallery', 'management-gallery', 'local-agent'];
+
+test('the showcase workflow index links to six sections in both languages', async () => {
+  const pages = JSON.parse(await read('generated/site-pages.json'));
+  for (const [prefix, labels] of [
+    ['', ['Find problems', 'Contests', 'Submissions', 'Community', 'Management interfaces', 'Agent workspace']],
+    ['/zh-CN', ['找题', '比赛', '提交', '社区', '管理界面', 'Agent 工作区']],
+  ]) {
+    const html = pages[`${prefix}/showcase/`];
+    const index = html.match(/<nav id="showcase-workflows"[^>]*>([\s\S]*?)<\/nav>/);
+    assert.ok(index, `${prefix}: workflow index`);
+    const links = [...index[1].matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)];
+    assert.deepEqual(links.map(link => link[1]), showcaseSections);
+    assert.deepEqual(links.map(link => link[2]), labels);
+    for (const [, target] of links) {
+      const section = html.indexOf(`<section id="${target}"`);
+      assert.ok(section > index.index, `${prefix}: ${target} resolves to a section below the index`);
+    }
+  }
+});
+
+test('each showcase workflow has one primary plate and management and Agent start collapsed', async () => {
+  const pages = JSON.parse(await read('generated/site-pages.json'));
+  for (const prefix of ['', '/zh-CN']) {
+    const html = pages[`${prefix}/showcase/`];
+    for (const id of showcaseSections) {
+      const section = html.match(new RegExp(`<section id="${id}"[^>]*>([\\s\\S]*?)</section>`))?.[1];
+      assert.ok(section, id);
+      assert.equal([...section.matchAll(/<figure class="evidence-plate evidence-plate--workflow"/g)].length, 1, id);
+      if (id === 'management-gallery' || id === 'local-agent') {
+        const details = section.match(/<details\b([^>]*)>\s*<summary>[^<]+<\/summary>([\s\S]*?)<\/details>/);
+        assert.ok(details, `${id}: disclosure has a native summary`);
+        assert.doesNotMatch(details[1], /\bopen\b/);
+        assert.match(details[2], /evidence-plate--workflow/);
+        if (id === 'management-gallery') {
+          for (const image of ['management-problems.jpg', 'submissions-audit-dark.png']) {
+            assert.ok(details[2].includes(`src="/assets/screenshots/${image}`), image);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('the local Landing screenshot ends the showcase with its warning and original link', async () => {
+  const pages = JSON.parse(await read('generated/site-pages.json'));
+  for (const [prefix, originalLabel] of [['', 'Open full image'], ['/zh-CN', '打开原图']]) {
+    const html = pages[`${prefix}/showcase/`];
+    const last = [...html.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>/g)].at(-1)?.[0];
+    assert.ok(last, prefix);
+    assert.match(last, /evidence-plate--reference/);
+    assert.match(last, /id="local-landing-warning"/);
+    assert.match(last, /src="\/assets\/screenshots\/landing-light\.jpg"[^>]*aria-describedby="local-landing-warning"/);
+    assert.ok(last.includes(`href="/assets/screenshots/landing-light.jpg">${originalLabel} ↗<`));
+  }
+});
+
 test('home plates show practice, the judging workspace, contests and community', async () => {
   const pages = JSON.parse(await read('generated/site-pages.json'));
   for (const prefix of ['', '/zh-CN']) {
@@ -145,7 +202,8 @@ test('image loading reserves intrinsic space and defers plates below the home il
   const css = await read('public/site.css');
   assert.match(css, /\.evidence-plate--workflow[^{}]*\{[^}]*aspect-ratio:\s*16\s*\/\s*10/);
   assert.match(css, /\.evidence-plate--workflow[^{}]*\{[^}]*object-fit:\s*contain/);
-  assert.doesNotMatch(css, /[^{}]*\.evidence-plate[^{}]*\{[^}]*object-fit:\s*cover/);
+  const styles = css + await read('public/styles.css');
+  assert.doesNotMatch(styles, /[^{}]*\.(?:evidence-plate|showcase|local-landing-shot)[^{}]*\{[^}]*object-fit:\s*cover/);
   assert.match(css, /\.evidence-plate-bar\s*\{[^}]*min-height:\s*36px/);
   assert.match(css, /@media\s*\(max-width:\s*480px\)\s*\{\s*\.evidence-plate-bar[^{}]*\{[^}]*display:\s*none/);
   assert.match(css, /\.site-header :is\(\.search-open, \.theme-toggle\)\[hidden\]\s*\{[^}]*display:\s*inline-flex\s*!important[^}]*visibility:\s*hidden/);

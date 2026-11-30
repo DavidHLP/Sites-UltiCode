@@ -21,21 +21,133 @@ for (const [file, path] of Object.entries(sourceRoutes)) {
   pages.push({path, title:sourceTitles[file], label:'Source documentation', description:`Public repository documentation from ${sourceDate}. ${file === 'README.md' ? 'English source.' : 'Original Chinese source; English orientation is available in the getting-started guide.'}`, lang:file === 'README.md' ? 'en' : 'zh-CN', body:`<div class="callout"><p lang="en">This is the public documentation snapshot at <a href="${snapshotLink}">${sourceCommit.slice(0,7)}</a>. Source files and runbooks determine behavior. <a href="${repository}/blob/${sourceCommit}/${file}">Read or download the original ↗</a> · <a href="/get-started/">English getting started</a></p></div>${agentNote}<section data-original-source lang="${file === 'README.md' ? 'en' : 'zh-CN'}">${renderMarkdown(text,file)}</section>`});
 }
 
-pages.push({path:'/showcase/',title:'See the work, from both sides.',label:'Interface showcase',description:'Explore the public repository’s learner and administration interface references.',body:`<section id="what-you-see"><h2>Repository interfaces, with context</h2><p>The 15 pinned references below are the public project’s UI 2.0 design and regression reference screenshots. All accounts, names, activity totals, rates, dates and results shown are development or sample data. They are not customer records, usage statistics or proof of production operation.</p><p>The reference viewport is 1496 × 933 pixels. Open an image to inspect it at full size. Interface behavior and available features depend on your installed revision and configuration.</p><p><a class="text-link" href="${repository}/blob/${upstream.screenshotSourceCommit}/assets/screenshots/README.md">Read the screenshot index ↗</a> · <a class="text-link" href="/get-started/">Prepare your own evaluation</a></p></section><section id="showcase-workflows"><h2>Choose the workflow you want to inspect</h2><ul class="link-list"><li><a href="#interface-2">Find a problem</a> · <a href="#interface-9">Organize a problem list</a> · <a href="#interface-1">Solve a problem</a> · <a href="#interface-4">Review submissions</a><p>Follow the learner journey, then read the <a href="/docs/practice-and-community/">practice and community guide</a>.</p></li><li><a href="#interface-3">Find a contest</a> · <a href="#interface-10">Review contest rules</a><p>Check the contest state, rules and virtual participation entry alongside the <a href="/docs/contests/">contest guide</a>.</p></li><li><a href="#interface-11">Review practice progress</a> · <a href="#interface-12">Explore achievements</a><p>These views illustrate personal records and empty states, not measured learning outcomes.</p></li><li><a href="#interface-5">Manage the platform</a> · <a href="#interface-13">Inspect platform activity</a> · <a href="#interface-14">Review community moderation</a> · <a href="#interface-15">Inspect judging operations</a><p>Use the <a href="/docs/administration/">administration guide</a> for permissions, hidden tests, moderation and operating responsibilities.</p></li></ul></section><section id="local-landing"><h2>Landing · local development capture</h2><p>Captured locally on 29 October 2026 · light appearance · 1264 × 720. This additional image is separate from the 15 pinned public repository references below.</p><figure class="showcase-shot local-landing-shot"><a href="/assets/screenshots/landing-light.jpg" aria-label="Open the local development Landing screenshot at full size"><img src="/assets/screenshots/landing-light.jpg" width="1264" height="720" alt="Local development Landing page in light appearance, with Chinese promotional wording and a sample code window" aria-describedby="local-landing-warning"></a><figcaption id="local-landing-warning" class="callout"><strong>Unverified UI wording:</strong> the image’s “physical container isolation” and “every submission yields a reproducible conclusion” statements are unverified UI wording, not product guarantees. <a href="/assets/screenshots/landing-light.jpg">Open full image ↗</a></figcaption></figure></section>${[
-  {id:'practice-gallery', title:'Practice', indices:[2,9,1,4,11,12]},
-  {id:'community-contests-gallery', title:'Community and contests', indices:[8,3,10]},
-  {id:'management-gallery', title:'Management interfaces', indices:[5,6,7,13,14,15]},
-].map(category => `<section id="${category.id}"><h2>${category.title}</h2><div class="showcase-grid">${category.indices.map(number => {
+function showcaseReference(number) {
   const shot = upstream.screenshots[number - 1];
-  const imageUrl = `/assets/screenshots/${shot.filename}?v=${upstream.screenshotSourceCommit.slice(0,7)}`;
-  return `<section class="showcase-section" aria-labelledby="interface-${number}"><h3 id="interface-${number}">${escapeHtml(shot.title)}</h3><figure class="showcase-shot"><a href="${imageUrl}" aria-label="Open ${escapeHtml(shot.title)} reference image at full size"><img data-public-reference src="${imageUrl}" width="${shot.width}" height="${shot.height}" loading="lazy" alt="${escapeHtml(shot.alt)}"></a><figcaption>Repository design and regression reference · sample data · ${shot.width} × ${shot.height}. <a href="${imageUrl}">Open full image ↗</a></figcaption></figure></section>`;
-}).join('')}</div></section>`).join('')}`});
+  return {
+    ...shot,
+    id: `interface-${number}`,
+    src: `/assets/screenshots/${shot.filename}?v=${upstream.screenshotSourceCommit.slice(0, 7)}`,
+    imageLabel: `Open ${shot.title} reference image at full size`,
+    caption: `Repository design and regression reference · sample data · ${shot.width} × ${shot.height}.`,
+    publicReference: true,
+  };
+}
 
-pages.find(page => page.path === '/showcase/').body += `<section id="local-management"><h2>Practice and administration · local development</h2><p>These additional captures show local development interfaces and example data. They are separate from the pinned repository screenshots above and do not demonstrate production operation.</p><div class="showcase-grid"><section class="showcase-section"><h3>Manage problems</h3><figure class="showcase-shot"><a href="/assets/screenshots/management-problems.jpg?v=20261029" aria-label="Open the problem management screenshot at full size"><img src="/assets/screenshots/management-problems.jpg?v=20261029" width="1280" height="720" loading="lazy" alt="Problem management interface with a sample problem list"></a><figcaption>Local development screenshot · example data. <a href="/assets/screenshots/management-problems.jpg?v=20261029">Open full image ↗</a></figcaption></figure></section><section class="showcase-section"><h3>Browse problem lists</h3><figure class="showcase-shot"><a href="/assets/screenshots/console-problem-list.jpg?v=20261029" aria-label="Open the learner problem list screenshot at full size"><img src="/assets/screenshots/console-problem-list.jpg?v=20261029" width="1264" height="720" loading="lazy" alt="Learner problem list interface with sample progress"></a><figcaption>Local development screenshot · example data. <a href="/assets/screenshots/console-problem-list.jpg?v=20261029">Open full image ↗</a></figcaption></figure></section></div></section>`;
+function showcaseFigure(shot, type) {
+  const {id, title, width = 1280, height = 720, alt, imageLabel, publicReference} = shot;
+  const src = escapeHtml(shot.src ?? `/assets/screenshots/${shot.filename}`);
+  const caption = shot.caption ?? 'Local development screenshot · example data.';
+  return `<h3${id ? ` id="${id}"` : ''}>${escapeHtml(title)}</h3><figure data-showcase-plate="${type}"><a href="${src}" aria-label="${escapeHtml(imageLabel)}"><img${publicReference ? ' data-public-reference' : ''} src="${src}" width="${width}" height="${height}" alt="${escapeHtml(alt)}"></a><figcaption>${escapeHtml(caption)}</figcaption></figure>`;
+}
 
-pages.find(page => page.path === '/showcase/').body += `<section id="local-learning"><h2>Learning and appearance · local development</h2><p>These local screenshots show sample content and a preview of appearance settings. Interfaces may vary by revision and configuration.</p><div class="showcase-grid"><section class="showcase-section"><h3>Read a discussion</h3><figure class="showcase-shot"><a href="/assets/screenshots/console-forum-detail.jpg" aria-label="Open the discussion screenshot at full size"><img src="/assets/screenshots/console-forum-detail.jpg" width="1264" height="720" loading="lazy" alt="Example forum discussion with a table of contents"></a><figcaption>Local development screenshot · example data. <a href="/assets/screenshots/console-forum-detail.jpg">Open full image ↗</a></figcaption></figure></section><section class="showcase-section"><h3>Browse solutions</h3><figure class="showcase-shot"><a href="/assets/screenshots/console-solutions.jpg?v=20261029" aria-label="Open the solutions screenshot at full size"><img src="/assets/screenshots/console-solutions.jpg?v=20261029" width="1280" height="720" loading="lazy" alt="Sample solutions beside a code editor and test cases"></a><figcaption>Local development screenshot · example data. <a href="/assets/screenshots/console-solutions.jpg?v=20261029">Open full image ↗</a></figcaption></figure></section><section class="showcase-section"><h3>Adjust appearance</h3><figure class="showcase-shot"><a href="/assets/screenshots/console-appearance.jpg" aria-label="Open the appearance settings screenshot at full size"><img src="/assets/screenshots/console-appearance.jpg" width="1280" height="720" loading="lazy" alt="Appearance settings with an example interface preview"></a><figcaption>Local development screenshot · example data. <a href="/assets/screenshots/console-appearance.jpg">Open full image ↗</a></figcaption></figure></section><section class="showcase-section"><h3>View contest rankings</h3><figure class="showcase-shot"><a href="/assets/screenshots/console-rankings.jpg?v=20261029" aria-label="Open the contest rankings screenshot at full size"><img src="/assets/screenshots/console-rankings.jpg?v=20261029" width="1264" height="720" loading="lazy" alt="Contest rankings with example users and scores"></a><figcaption>Local development screenshot · example data, not real users or results. <a href="/assets/screenshots/console-rankings.jpg?v=20261029">Open full image ↗</a></figcaption></figure></section></div></section>`;
+const showcaseWorkflows = [
+  {
+    id: 'practice-gallery', title: 'Find problems', disclosure: 'More practice screenshots',
+    primary: {
+      id: 'local-management', src: '/assets/screenshots/console-problem-list.jpg?v=20261029', width: 1264,
+      title: 'Browse problem lists', imageLabel: 'Open the learner problem list screenshot at full size',
+      alt: 'Learner problem list interface with sample progress',
+    },
+    references: [
+      ...[2, 9, 1, 11, 12].map(showcaseReference),
+      {
+        src: '/assets/screenshots/console-solutions.jpg?v=20261029', title: 'Browse solutions',
+        imageLabel: 'Open the solutions screenshot at full size', alt: 'Sample solutions beside a code editor and test cases',
+      },
+      {
+        id: 'local-learning', filename: 'console-appearance.jpg', title: 'Adjust appearance',
+        imageLabel: 'Open the appearance settings screenshot at full size', alt: 'Appearance settings with an example interface preview',
+      },
+    ],
+    guide: '<p>Follow the learner journey, then read the <a href="/docs/practice-and-community/">practice and community guide</a>.</p>',
+  },
+  {
+    id: 'contests-gallery', title: 'Contests', disclosure: 'More contest screenshots',
+    primary: {
+      src: '/assets/screenshots/console-rankings.jpg?v=20261029', width: 1264, title: 'View contest rankings',
+      imageLabel: 'Open the contest rankings screenshot at full size', alt: 'Contest rankings with example users and scores',
+      caption: 'Local development screenshot · example data, not real users or results.',
+    },
+    references: [3, 10].map(showcaseReference),
+    guide: '<p>Check the contest state, rules and virtual participation entry alongside the <a href="/docs/contests/">contest guide</a>.</p>',
+  },
+  {
+    id: 'submissions-gallery', title: 'Submissions', disclosure: 'More submission screenshots',
+    primary: {
+      filename: 'judge-cpp-accepted.jpg', title: 'Review the judging result',
+      imageLabel: 'Open the judging result screenshot at full size',
+      alt: 'C++ submission history showing an Accepted result and earlier Sandbox Error records',
+      caption: 'Local development screenshot · an earlier Sandbox Error and a later Accepted result after the local sandbox configuration was corrected.',
+    },
+    references: [showcaseReference(4)],
+  },
+  {
+    id: 'community-contests-gallery', title: 'Community', disclosure: 'More community screenshots',
+    primary: {
+      filename: 'console-forum-detail.jpg', width: 1264, title: 'Read a discussion',
+      imageLabel: 'Open the discussion screenshot at full size', alt: 'Example forum discussion with a table of contents',
+    },
+    references: [showcaseReference(8)],
+  },
+  {
+    id: 'management-gallery', title: 'Management interfaces', disclosure: 'View management screenshots', collapsed: true,
+    primary: {
+      src: '/assets/screenshots/management-problems.jpg?v=20261029', title: 'Manage problems',
+      imageLabel: 'Open the problem management screenshot at full size', alt: 'Problem management interface with a sample problem list',
+    },
+    references: [15, 5, 6, 7, 13, 14].map(showcaseReference),
+    guide: '<p>Use the <a href="/docs/administration/">administration guide</a> for permissions, hidden tests, moderation and operating responsibilities.</p>',
+  },
+  {
+    id: 'local-agent', title: 'Agent workspace', disclosure: 'View Agent screenshots', collapsed: true,
+    primary: {
+      src: '/assets/screenshots/agent-analysis-accepted.jpg?v=20261029', title: 'Review an Accepted result',
+      imageLabel: 'Open the Accepted result analysis screenshot at full size',
+      alt: 'Agent analysis of an Accepted C++ submission with an earlier incomplete attempt collapsed',
+      caption: 'Local development screenshot · analysis based on submission metadata; an earlier incomplete attempt is collapsed.',
+    },
+    references: [
+      {
+        filename: 'agent-analysis-ready.jpg', title: 'Ask about a submission',
+        imageLabel: 'Open the Agent question screenshot at full size', alt: 'Agent workspace with a question about an example submission',
+        caption: 'Local development screenshot · example submission.',
+      },
+      {
+        filename: 'agent-analysis-result.jpg', title: 'Review an analysis',
+        imageLabel: 'Open the Agent analysis screenshot at full size', alt: 'Example Agent analysis of a Sandbox Error submission',
+        caption: 'Local development screenshot · model-generated example, not a verified diagnosis.',
+      },
+    ],
+    guide: '<p>This experimental workspace requires administrator enablement and model configuration. The Agent screenshots include an earlier error analysis and a later Accepted result analysis, both based on submission metadata; the submission source was not sent. The Accepted analysis screenshot also shows a collapsed earlier attempt that did not complete. Model responses can be wrong, and the suggested checks have not been verified.</p>',
+  },
+];
 
-pages.find(page => page.path === '/showcase/').body += `<section id="local-agent"><h2>Agent workspace · local development</h2><p>This experimental workspace requires administrator enablement and model configuration. The first screenshot shows an earlier Sandbox Error and a later Accepted result after the local sandbox configuration was corrected. The Agent screenshots include an earlier error analysis and a later Accepted result analysis, both based on submission metadata; the submission source was not sent. The Accepted analysis screenshot also shows a collapsed earlier attempt that did not complete. Model responses can be wrong, and the suggested checks have not been verified.</p><div class="showcase-grid"><section class="showcase-section"><h3>Review the judging result</h3><figure class="showcase-shot"><a href="/assets/screenshots/judge-cpp-accepted.jpg" aria-label="Open the judging result screenshot at full size"><img src="/assets/screenshots/judge-cpp-accepted.jpg" width="1280" height="720" loading="lazy" alt="C++ submission history showing an Accepted result and earlier Sandbox Error records"></a><figcaption>Local development screenshot · Accepted after the sandbox configuration fix; earlier error records remain visible. <a href="/assets/screenshots/judge-cpp-accepted.jpg">Open full image ↗</a></figcaption></figure></section><section class="showcase-section"><h3>Review an Accepted result</h3><figure class="showcase-shot"><a href="/assets/screenshots/agent-analysis-accepted.jpg?v=20261029" aria-label="Open the Accepted result analysis screenshot at full size"><img src="/assets/screenshots/agent-analysis-accepted.jpg?v=20261029" width="1280" height="720" loading="lazy" alt="Agent analysis of an Accepted C++ submission with an earlier incomplete attempt collapsed"></a><figcaption>Local development screenshot · analysis based on submission metadata; an earlier incomplete attempt is collapsed. <a href="/assets/screenshots/agent-analysis-accepted.jpg?v=20261029">Open full image ↗</a></figcaption></figure></section><section class="showcase-section"><h3>Ask about a submission</h3><figure class="showcase-shot"><a href="/assets/screenshots/agent-analysis-ready.jpg" aria-label="Open the Agent question screenshot at full size"><img src="/assets/screenshots/agent-analysis-ready.jpg" width="1280" height="720" loading="lazy" alt="Agent workspace with a question about an example submission"></a><figcaption>Local development screenshot · example submission. <a href="/assets/screenshots/agent-analysis-ready.jpg">Open full image ↗</a></figcaption></figure></section><section class="showcase-section"><h3>Review an analysis</h3><figure class="showcase-shot"><a href="/assets/screenshots/agent-analysis-result.jpg" aria-label="Open the Agent analysis screenshot at full size"><img src="/assets/screenshots/agent-analysis-result.jpg" width="1280" height="720" loading="lazy" alt="Example Agent analysis of a Sandbox Error submission"></a><figcaption>Local development screenshot · model-generated example, not a verified diagnosis. <a href="/assets/screenshots/agent-analysis-result.jpg">Open full image ↗</a></figcaption></figure></section></div></section>`;
+pages.push({
+  path: '/showcase/',
+  title: 'See the work, from both sides.',
+  label: 'Interface showcase',
+  description: 'Explore the public repository’s learner and administration interface references.',
+  body: `
+    <nav id="showcase-workflows" class="showcase-index" aria-label="Choose the workflow you want to inspect">
+      <ul>${showcaseWorkflows.map(({id, title}) => `<li><a href="#${id}">${title}</a></li>`).join('')}</ul>
+    </nav>
+    <section id="what-you-see">
+      <h2>Repository interfaces, with context</h2>
+      <p>The 15 pinned references below are the public project’s UI 2.0 design and regression reference screenshots. All accounts, names, activity totals, rates, dates and results shown are development or sample data. They are not customer records, usage statistics or proof of production operation.</p>
+      <p>These additional captures show local development interfaces and example data. They are separate from the pinned repository screenshots and do not demonstrate production operation.</p>
+      <p><a class="text-link" href="${repository}/blob/${upstream.screenshotSourceCommit}/assets/screenshots/README.md">Read the screenshot index ↗</a> · <a class="text-link" href="/get-started/">Prepare your own evaluation</a></p>
+    </section>
+    ${showcaseWorkflows.map(({id, title, disclosure, primary, references, guide = '', collapsed}) => {
+      const main = showcaseFigure(primary, 'workflow');
+      const gallery = `<div class="showcase-grid">${references.map(shot => showcaseFigure(shot, 'reference')).join('')}</div>`;
+      const details = `<details class="showcase-disclosure"><summary>${disclosure}</summary>${guide}${collapsed ? main : ''}${gallery}</details>`;
+      return `<section id="${id}" class="showcase-workflow" aria-labelledby="${id}-title"><h2 id="${id}-title">${title}</h2>${collapsed ? '' : main}${details}</section>`;
+    }).join('')}
+    <section id="local-landing">
+      <h2>Landing · local development capture</h2>
+      <figure data-showcase-plate="reference"><a href="/assets/screenshots/landing-light.jpg" aria-label="Open the local development Landing screenshot at full size"><img src="/assets/screenshots/landing-light.jpg" width="1264" height="720" alt="Local development Landing page in light appearance, with Chinese promotional wording and a sample code window" aria-describedby="local-landing-warning"></a><figcaption id="local-landing-warning"><strong>Unverified UI wording:</strong> the image’s “physical container isolation” and “every submission yields a reproducible conclusion” statements are unverified UI wording, not product guarantees.</figcaption></figure>
+    </section>`,
+});
 
 pages.push({path:'/updates/',title:'Follow the source. Understand the release.',label:'Project updates',description:'Trace the source snapshot, public release status and recent default-branch changes.',body:`<section id="release-status"><h2>Release status</h2>${upstream.releases.length ? `<ul class="link-list">${upstream.releases.map(release=>`<li><a data-original-label href="${escapeHtml(release.url)}">${escapeHtml(release.name || release.tag)}</a><p>${escapeHtml(release.date)}${release.prerelease ? ' · Prerelease' : ''}</p></li>`).join('')}</ul>` : `<p>No published GitHub Releases were returned when this website’s source snapshot was checked on ${escapeHtml(upstream.checkedAt.slice(0,10))}. This website does not assign the project a stable release number, release stage or long-term support promise.</p>`}<p><a class="text-link" href="${repository}/releases">Check current GitHub Releases ↗</a></p></section><section id="source-snapshot"><h2>A traceable documentation snapshot</h2><p>The documentation on this site comes from the public default branch at <a href="${snapshotLink}"><code>${sourceCommit.slice(0,7)}</code></a>, committed on ${escapeHtml(upstream.sourceDate.slice(0,10))}. A snapshot is a reference point, not a production acceptance result.</p><p>Interface screenshots are pinned separately at <a href="${repository}/tree/${upstream.screenshotSourceCommit}"><code>${upstream.screenshotSourceCommit.slice(0,7)}</code></a>.</p><p>Repository status was checked on ${escapeHtml(upstream.checkedAt.slice(0,10))}. The repository was not archived. This page is a dated snapshot; the latest source, Issues and pull requests can change independently.</p></section><section id="recent-work"><h2>Recent source changes</h2><ul class="update-list">${upstream.commits.map(commit=>`<li><time datetime="${escapeHtml(commit.date)}">${escapeHtml(commit.date.slice(0,10))}</time><div><a href="${escapeHtml(commit.url)}">${escapeHtml(commit.title)}</a><p>Source change · <code>${commit.sha.slice(0,7)}</code></p></div></li>`).join('')}</ul><p>Commit titles describe source history. They are not feature acceptance, a release announcement or a promise that an optional service is enabled in your deployment.</p></section><section id="upgrade"><h2>Before you upgrade</h2><p>Read the changes between your deployed revision and the intended target. Review configuration, data migrations, compatibility and rollback evidence in the operations guide. An activity date or a green check on another revision does not verify your installation.</p><p><a href="/docs/source/operations/">Read release and recovery guidance</a> · <a href="${repository}/commits/main/">View the latest source history ↗</a></p></section>`});
 
