@@ -22,11 +22,12 @@ for (const [file, path] of Object.entries(sourceRoutes)) {
   pages.push({path, title:sourceTitles[file], label:'Source documentation', description:`Public repository documentation from ${sourceDate}. ${file === 'README.md' ? 'English source.' : 'Original Chinese source; English orientation is available in the getting-started guide.'}`, lang:file === 'README.md' ? 'en' : 'zh-CN', body:`<div class="callout"><p lang="en">This is the public documentation snapshot at <a href="${snapshotLink}">${sourceCommit.slice(0,7)}</a>. Source files and runbooks determine behavior. <a href="${repository}/blob/${sourceCommit}/${file}">Read or download the original ↗</a> · <a href="/get-started/">English getting started</a></p></div>${agentNote}<section data-original-source lang="${file === 'README.md' ? 'en' : 'zh-CN'}">${renderMarkdown(text,file)}</section>`});
 }
 
-function showcaseReference(number) {
-  const shot = upstream.screenshots[number - 1];
+function showcaseReference(filename, anchorNumber) {
+  const shot = upstream.screenshots.find(reference => reference.filename === filename);
+  if (!shot) throw new Error(`Missing showcase screenshot: ${filename}`);
   return {
     ...shot,
-    id: `interface-${number}`,
+    id: `interface-${anchorNumber}`,
     src: `/assets/screenshots/${shot.filename}?v=${upstream.screenshotSourceCommit.slice(0, 7)}`,
     imageLabel: `Open ${shot.title} reference image at full size`,
     caption: `Repository design and regression reference · sample data · ${shot.width} × ${shot.height}.`,
@@ -50,7 +51,11 @@ const showcaseWorkflows = [
       alt: 'Learner problem list interface with sample progress',
     },
     references: [
-      ...[2, 9, 1, 11, 12].map(showcaseReference),
+      showcaseReference('problem-set-dark.png', 2),
+      showcaseReference('problem-list-dark.png', 9),
+      showcaseReference('problem-detail-dark.png', 1),
+      showcaseReference('personal-dashboard-dark.png', 11),
+      showcaseReference('achievements-dark.png', 12),
       {
         src: '/assets/screenshots/console-solutions.jpg?v=20261029', title: 'Browse solutions',
         imageLabel: 'Open the solutions screenshot at full size', alt: 'Sample solutions beside a code editor and test cases',
@@ -69,7 +74,7 @@ const showcaseWorkflows = [
       imageLabel: 'Open the contest rankings screenshot at full size', alt: 'Contest rankings with example users and scores',
       caption: 'Local development screenshot · example data, not real users or results.',
     },
-    references: [3, 10].map(showcaseReference),
+    references: [showcaseReference('contests-dark.png', 3), showcaseReference('contest-detail-dark.png', 10)],
     guide: '<p>Check the contest state, rules and virtual participation entry alongside the <a href="/docs/contests/">contest guide</a>.</p>',
   },
   {
@@ -80,7 +85,7 @@ const showcaseWorkflows = [
       alt: 'C++ submission history showing an Accepted result and earlier Sandbox Error records',
       caption: 'Local development screenshot · an earlier Sandbox Error and a later Accepted result after the local sandbox configuration was corrected.',
     },
-    references: [showcaseReference(4)],
+    references: [showcaseReference('submissions-list-dark.png', 4)],
   },
   {
     id: 'community-contests-gallery', title: 'Community', disclosure: 'More community screenshots',
@@ -88,7 +93,7 @@ const showcaseWorkflows = [
       filename: 'console-forum-detail.jpg', width: 1264, title: 'Read a discussion',
       imageLabel: 'Open the discussion screenshot at full size', alt: 'Example forum discussion with a table of contents',
     },
-    references: [showcaseReference(8)],
+    references: [showcaseReference('forum-list-light.png', 8)],
   },
   {
     id: 'management-gallery', title: 'Management interfaces', disclosure: 'View management screenshots', collapsed: true,
@@ -96,7 +101,14 @@ const showcaseWorkflows = [
       src: '/assets/screenshots/management-problems.jpg?v=20261029', title: 'Manage problems',
       imageLabel: 'Open the problem management screenshot at full size', alt: 'Problem management interface with a sample problem list',
     },
-    references: [15, 5, 6, 7, 13, 14].map(showcaseReference),
+    references: [
+      showcaseReference('submissions-audit-dark.png', 15),
+      showcaseReference('admin-dashboard-dark.png', 5),
+      showcaseReference('user-management-dark.png', 6),
+      showcaseReference('contest-management-dark.png', 7),
+      showcaseReference('analytics-dashboard-dark.png', 13),
+      showcaseReference('moderation-dark.png', 14),
+    ],
     guide: '<p>Use the <a href="/docs/administration/">administration guide</a> for permissions, hidden tests, moderation and operating responsibilities.</p>',
   },
   {

@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import ts from 'typescript';
 import { origin } from '../content/site-config.mjs';
@@ -88,6 +91,31 @@ test('home and showcase render complete evidence plates in both languages', asyn
 });
 
 const showcaseSections = ['practice-gallery', 'contests-gallery', 'submissions-gallery', 'community-contests-gallery', 'management-gallery', 'local-agent'];
+
+test('showcase references survive manifest reordering and identify a missing screenshot by filename', async (t) => {
+  const fixture = await mkdtemp(join(tmpdir(), 'sites-showcase-'));
+  t.after(() => rm(fixture, {recursive: true, force: true}));
+  for (const path of ['content', 'scripts/content']) {
+    await cp(new URL(`../${path}`, import.meta.url), join(fixture, path), {recursive: true});
+  }
+  await symlink(fileURLToPath(new URL('../node_modules', import.meta.url)), join(fixture, 'node_modules'), 'junction');
+  await mkdir(join(fixture, 'public/assets/screenshots'), {recursive: true});
+  // This fixture exercises the HTML build. The image pipeline has its own budget test.
+  const build = () => execFileSync(process.execPath, ['scripts/content/build-content.mjs'], {cwd: fixture, stdio: 'pipe'});
+  const manifest = join(fixture, 'content/upstream.json');
+  const screenshots = [...upstream.screenshots].reverse();
+  await writeFile(manifest, JSON.stringify({...upstream, screenshots}));
+  build();
+  const expected = JSON.parse(await read('generated/site-pages.json'));
+  const reordered = JSON.parse(await readFile(join(fixture, 'generated/site-pages.json'), 'utf8'));
+  for (const route of ['/showcase/', '/zh-CN/showcase/']) {
+    assert.ok(reordered[route] === expected[route], `${route} preserves plate order and public anchors`);
+  }
+
+  const missing = 'problem-set-dark.png';
+  await writeFile(manifest, JSON.stringify({...upstream, screenshots: screenshots.filter(shot => shot.filename !== missing)}));
+  assert.throws(build, /Missing showcase screenshot: problem-set-dark\.png/);
+});
 
 test('the showcase workflow index links to six sections in both languages', async () => {
   const pages = JSON.parse(await read('generated/site-pages.json'));
