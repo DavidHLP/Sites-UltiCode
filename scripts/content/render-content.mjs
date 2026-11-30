@@ -67,21 +67,20 @@ export function tableOfContents(html) {
 
 function renderEvidencePlates(html) {
   // Match the authored home and showcase figures before localization.
-  const figures = /(?:<h3([^>]*)>([^<]*)<\/h3>\s*)?<figure (data-workflow-plate|class="showcase-shot(?: local-landing-shot)?")>(<a\b[^>]*>)(<img\b[^>]*>)<\/a><figcaption([^>]*)>([\s\S]*?)<\/figcaption><\/figure>/g;
+  const figures = /(?:<h3([^>]*)>([^<]*)<\/h3>\s*)?<figure (?:data-workflow-plate|data-showcase-plate="(workflow|reference)")>(<a\b[^>]*>)(<img\b[^>]*>)<\/a><figcaption([^>]*)>([\s\S]*?)<\/figcaption><\/figure>/g;
   let number = 0;
-  return html.replace(figures, (_, headingAttrs, heading, figure, link, image, captionAttrs, caption) => {
-    const home = figure === 'data-workflow-plate';
+  return html.replace(figures, (_, headingAttrs, heading, showcaseType, link, image, captionAttrs, caption) => {
     const original = image.match(/\bsrc="([^"]+)"/)[1];
     const filename = path.posix.basename(original.split('?')[0]);
     const {source, theme, date, commit} = screenshotProvenance(filename);
-    const type = !home && (image.includes('data-public-reference') || filename === 'landing-light.jpg') ? 'reference' : 'workflow';
+    const type = showcaseType ?? 'workflow';
     const metadata = `<span class="evidence-plate-source">${source}</span><span class="evidence-plate-theme">${theme}</span>`;
     const provenance = date ? `<time datetime="${date}">${date}</time>` : commit ? `<span>${commit}</span>` : '';
-    const homeCaption = home ? caption.match(/^<strong>([^<]+)<\/strong><span>([^<]+)<\/span>$/) : null;
+    const homeCaption = showcaseType ? null : caption.match(/^<strong>([^<]+)<\/strong><span>([^<]+)<\/span>$/);
     const title = heading === undefined
       ? `<span class="evidence-plate-title">${homeCaption?.[1] || 'Landing'}</span>`
       : `<h3 class="evidence-plate-title"${headingAttrs}>${heading}</h3>`;
-    const description = homeCaption?.[2] || caption.replace(/ <a\b[^>]*>Open full image ↗<\/a>$/, '');
+    const description = homeCaption?.[2] || caption;
     const warningId = captionAttrs.match(/\bid="([^"]+)"/)?.[1];
     const descriptionAttributes = warningId ? `class="evidence-plate-description callout" id="${warningId}"` : 'class="evidence-plate-description"';
     const lazyImage = image.includes(' loading=') ? image : image.replace(/>$/, ' loading="lazy">');
@@ -215,7 +214,8 @@ export function contentPage(page) {
       <div><dt>Next step</dt><dd>${next}</dd></div>
     </dl>`;
   }
-  const links = tableOfContents(body).map(item => `<a${page.lang ? ' data-original-label' : ''} href="#${escapeHtml(item.id)}">${escapeHtml(item.title)}</a>`).join('');
+  const outline = page.path === '/showcase/' ? [] : tableOfContents(body);
+  const links = outline.map(item => `<a${page.lang ? ' data-original-label' : ''} href="#${escapeHtml(item.id)}">${escapeHtml(item.title)}</a>`).join('');
   const mobileOutline = links ? `<details class="page-outline-mobile"><summary>On this page</summary><nav aria-label="On this page">${links}</nav></details>` : '';
   const desktopOutline = links ? `<aside class="page-outline"><nav aria-label="On this page"><p>On this page</p>${links}</nav></aside>` : '';
   return `<main id="main" class="wrap document-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/docs/">Resources</a><span aria-hidden="true">/</span><span>${escapeHtml(page.label || page.title)}</span></nav><div class="docs-layout">${sidebar}<article class="document-article"><header class="document-heading"><p class="section-label">${escapeHtml(page.label || 'Project resource')}</p><h1>${escapeHtml(page.title)}</h1>${intro}</header>${mobileOutline}<div class="prose">${wrapTables(body, page.title)}</div><p class="document-end">Source-based guidance, not a production acceptance report. <a href="${repository}/issues">Suggest a correction ↗</a></p></article>${desktopOutline}</div></main>`;
