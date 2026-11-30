@@ -188,8 +188,7 @@ function wrapTables(body, title) {
       }
       const caption = contents.match(/^\s*<caption>([\s\S]*?)<\/caption>/)?.[1];
       const label = escapeHtml(caption ? plainText(caption) : section);
-      const namedContents = caption ? contents : `<caption>${label}</caption>${contents}`;
-      return `<div class="table-frame"><div class="table-scroll" tabindex="0" role="region" aria-label="${label}">${table}${namedContents}</table></div></div>`;
+      return `<div class="table-frame"><div class="table-scroll" tabindex="0" role="region" aria-label="${label}">${table}${contents}</table></div></div>`;
     });
 }
 

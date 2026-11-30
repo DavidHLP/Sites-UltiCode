@@ -42,16 +42,12 @@ test('Unicode and repeated headings have distinct anchors, while fenced comments
   assert.match(output, /<code class="language-sh"># This is a shell comment/);
 });
 
-test('authored and Markdown tables have caption-named, keyboard-focusable regions', () => {
+test('authored table captions name keyboard-focusable regions in both languages', () => {
   const docs = guides.find(page => page.path === '/docs/');
   const authored = contentPage(docs);
   const chinese = localizeHtml(authored, {messages:{...homeTranslations, ...uiTranslations}, paths:new Set(['/docs/'])});
-  const source = contentPage({
-    ...docs,
-    body: renderMarkdown('## Inputs & outputs\n\n| Input | Output |\n| --- | --- |\n| 1 | 2 |', 'docs/REFERENCE.md'),
-  });
 
-  for (const [html, caption] of [[authored, 'Learning paths'], [chinese, '阅读路径'], [source, 'Inputs &amp; outputs']]) {
+  for (const [html, caption] of [[authored, 'Learning paths'], [chinese, '阅读路径']]) {
     const region = [...html.matchAll(/<div class="table-scroll"([^>]*)>\s*<table\b[^>]*>\s*<caption>([^<]+)<\/caption>/g)]
       .find(([, , title]) => title === caption);
     assert.ok(region, caption);
@@ -59,6 +55,20 @@ test('authored and Markdown tables have caption-named, keyboard-focusable region
     assert.match(region[1], /tabindex="0"/);
     assert.match(region[1], /role="region"/);
     assert.match(html, /<thead>\s*<tr>\s*<th\b/);
+  }
+});
+
+test('an uncaptained Markdown table uses its section heading as a region label without repeating it visibly', () => {
+  const docs = guides.find(page => page.path === '/docs/');
+  const source = contentPage({
+    ...docs,
+    body: renderMarkdown('## Inputs & outputs\n\n| Input | Output |\n| --- | --- |\n| 1 | 2 |', 'docs/REFERENCE.md'),
+  });
+  const chinese = localizeHtml(source, {messages:{'Inputs &amp; outputs':'输入与输出'}, paths:new Set(['/docs/'])});
+  for (const [html, label] of [[source, 'Inputs &amp; outputs'], [chinese, '输入与输出']]) {
+    assert.ok(html.includes(`<div class="table-scroll" tabindex="0" role="region" aria-label="${label}">`));
+    assert.doesNotMatch(html, /<caption\b/);
+    assert.match(html, /<table\b[^>]*>\s*<thead>\s*<tr>\s*<th\b/);
   }
   assert.match(source, /<tbody>\s*<tr>\s*<td>1<\/td>\s*<td>2<\/td>/);
 });
