@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {layout, renderMarkdown, tableOfContents} from '../scripts/content/render-content.mjs';
-import {repository, sourceCommit, sourceDate} from '../content/site-config.mjs';
+import {contentPage, layout, renderMarkdown, tableOfContents} from '../scripts/content/render-content.mjs';
+import {repository, sourceCommit, sourceDate, sourceRoutes} from '../content/site-config.mjs';
+import {guides} from '../content/guides.mjs';
+import {projectPages} from '../content/project.mjs';
+import {evaluationPages} from '../content/evaluation.mjs';
 import homeTranslations from '../content/locales/zh-home-guides.mjs';
+import projectTranslations from '../content/locales/zh-project.mjs';
+import uiTranslations from '../content/locales/zh-ui.mjs';
 import extraTranslations from '../content/locales/zh-extra.mjs';
 import {localizeHtml, localizedUrl} from '../scripts/content/i18n.mjs';
 
@@ -35,6 +40,81 @@ test('Unicode and repeated headings have distinct anchors, while fenced comments
   assert.deepEqual(headings.map(item=>item.id), ['备份与恢复','备份与恢复-2']);
   assert.equal(headings.length,2);
   assert.match(output, /<code class="language-sh"># This is a shell comment/);
+});
+
+test('authored and Markdown tables have caption-named, keyboard-focusable regions', () => {
+  const docs = guides.find(page => page.path === '/docs/');
+  const authored = contentPage(docs);
+  const chinese = localizeHtml(authored, {messages:{...homeTranslations, ...uiTranslations}, paths:new Set(['/docs/'])});
+  const source = contentPage({
+    ...docs,
+    body: renderMarkdown('## Inputs & outputs\n\n| Input | Output |\n| --- | --- |\n| 1 | 2 |', 'docs/REFERENCE.md'),
+  });
+
+  for (const [html, caption] of [[authored, 'Learning paths'], [chinese, '阅读路径'], [source, 'Inputs &amp; outputs']]) {
+    const region = [...html.matchAll(/<div class="table-scroll"([^>]*)>\s*<table\b[^>]*>\s*<caption>([^<]+)<\/caption>/g)]
+      .find(([, , title]) => title === caption);
+    assert.ok(region, caption);
+    assert.ok(region[1].includes(`aria-label="${caption}"`));
+    assert.match(region[1], /tabindex="0"/);
+    assert.match(region[1], /role="region"/);
+    assert.match(html, /<thead>\s*<tr>\s*<th\b/);
+  }
+  assert.match(source, /<tbody>\s*<tr>\s*<td>1<\/td>\s*<td>2<\/td>/);
+});
+
+test('desktop and collapsed mobile outlines link to real headings in static HTML', () => {
+  const docs = guides.find(page => page.path === '/docs/');
+  const output = contentPage({...docs, body: renderMarkdown('## 备份与恢复\n\n## 备份与恢复', 'docs/OPERATIONS.md')});
+  const desktop = output.match(/<aside class="page-outline">([\s\S]*?)<\/aside>/)?.[1];
+  const mobile = output.match(/<details class="page-outline-mobile">\s*<summary>On this page<\/summary>([\s\S]*?)<\/details>/)?.[1];
+  for (const outline of [desktop, mobile]) {
+    assert.ok(outline);
+    for (const id of ['备份与恢复', '备份与恢复-2']) {
+      assert.ok(outline.includes(`href="#${id}"`));
+      assert.ok(output.includes(`<h2 id="${id}">`));
+    }
+    assert.doesNotMatch(outline, /aria-current="location"/);
+  }
+});
+
+test('only the institutional matrix has explicit stacked column labels and retains table header associations', () => {
+  const pages = [...guides, ...projectPages, ...evaluationPages];
+  const [institutions] = pages.filter(page => page.path === '/institutions/');
+  const matrix = contentPage(institutions).match(/<table\b[^>]*\bclass="institution-matrix"[\s\S]*?<\/table>/)?.[0];
+  assert.ok(matrix);
+  const rows = matrix.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/)[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g);
+  for (const [, row] of rows) {
+    assert.deepEqual([...row.matchAll(/data-label="([^"]+)"/g)].map(([, label]) => label), ['问题', '公开依据', '待验证']);
+    assert.match(row, /<th\b[^>]*scope="row"/);
+  }
+  assert.equal((matrix.match(/scope="col"/g) || []).length, 3);
+  for (const page of pages.filter(page => page !== institutions)) {
+    assert.doesNotMatch(contentPage(page), /institution-matrix|data-label=/, page.path);
+  }
+});
+
+test('product and documentation pages introduce their scope and next step in both languages', () => {
+  const pages = [...guides, ...projectPages.filter(page => page.path !== '/contact/'), ...evaluationPages,
+    ...Object.values(sourceRoutes).map(path => ({path, title:'Documentation', description:'Getting started', body:'<h2 id="source">Source</h2>', lang:'en'}))];
+  const messages = {...homeTranslations, ...projectTranslations, ...uiTranslations, ...extraTranslations};
+  const paths = new Set(pages.map(page => page.path));
+  for (const page of pages) {
+    const html = contentPage(page);
+    for (const [output, labels] of [
+      [html, ['What this page establishes', 'What this page does not establish', 'Next step']],
+      [localizeHtml(html, {messages, paths}), ['本页确立', '本页不确立', '下一步']],
+    ]) {
+      const heading = output.match(/<header class="document-heading">([\s\S]*?)<\/header>/)?.[1];
+      assert.ok(heading?.includes('<dl class="document-intro">'), page.path);
+      for (const label of labels) assert.ok(heading.includes(`<dt>${label}</dt>`), `${page.path}: ${label}`);
+      assert.equal((output.match(/class="button primary"/g) || []).length, 1, page.path);
+    }
+    const intro = html.match(/<dl class="document-intro">([\s\S]*?)<\/dl>/)[1];
+    const missing = new Set();
+    localizeHtml(intro, {messages, paths, missing});
+    assert.deepEqual([...missing], [], page.path);
+  }
 });
 
 test('localization keeps query/hash state and sign-in return paths without rewriting APIs or external links', () => {

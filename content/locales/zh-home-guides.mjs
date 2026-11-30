@@ -1,4 +1,35 @@
+export const guideIntros = {
+  '/docs/': {
+    limits: ['The guides describe a pinned source revision and do not verify your installation.', '指南以固定版本的源码为准，未核验你的安装环境。'],
+    next: ['/get-started/', 'Get started'],
+  },
+  '/get-started/': {
+    limits: ['These steps do not establish production readiness or capacity.', '这些步骤无法确认生产就绪状态或服务容量。'],
+  },
+  '/docs/first-submission/': {
+    limits: ['An ordinary practice submission does not establish contest eligibility or rules.', '普通练习提交无法确认比赛资格或规则。'],
+    next: ['/docs/troubleshooting/', 'Get help with a failed journey'],
+  },
+  '/docs/practice-and-community/': {
+    limits: ['Content access and publishing permissions depend on your installation and account.', '内容访问和发布权限取决于你的安装环境与账户。'],
+    next: ['/docs/first-submission/', 'Walk through a first submission'],
+  },
+  '/docs/contests/': {
+    limits: ['Eligibility, available actions and standings depend on the event and your account.', '参赛资格、可用操作和排名取决于赛事及你的账户。'],
+    next: ['#browse', 'Find the event and read its rules'],
+  },
+  '/docs/administration/': {
+    limits: ['The guide does not verify your permissions policy, moderation process or recovery plan.', '本指南未核验你的权限策略、内容审核流程或恢复计划。'],
+    next: ['/deployment/', 'Deployment and operating responsibilities'],
+  },
+  '/docs/troubleshooting/': {
+    limits: ['The checklist helps identify symptoms, but the cause depends on evidence from your installation.', '检查清单有助于识别症状，实际原因取决于你所在环境中的证据。'],
+    next: ['#first-observations', 'Collect a small, useful report'],
+  },
+};
+
 export default {
+  ...Object.fromEntries(Object.values(guideIntros).map(({limits}) => limits)),
   'The experimental Agent workspace is controlled by an administrator and requires additional configuration for analysis.': '实验性 Agent 工作区由管理员控制，分析功能需要额外配置。',
   'View a sample Agent analysis ↗': '查看 Agent 分析示例 ↗',
   'Explore the problem and editor interface': '查看题目与编辑器界面',
