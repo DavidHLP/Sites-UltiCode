@@ -1,3 +1,45 @@
+@supports not (color: light-dark(white, black)) {
+  :root {
+    /* The empty property suppresses the unused color. Initial selects its fallback. */
+    --legacy-light: initial;
+    --legacy-dark: ;
+    --paper: var(--legacy-light, #F5F3EC) var(--legacy-dark, #14212E);
+    --surface: var(--legacy-light, #FCFAF4) var(--legacy-dark, #1B2A37);
+    --wash: var(--legacy-light, #ECE8DD) var(--legacy-dark, #1D2C39);
+    --plate: var(--legacy-light, #101820) var(--legacy-dark, #0C1117);
+    --ink: var(--legacy-light, #172637) var(--legacy-dark, #F2EEE3);
+    --ink-2: var(--legacy-light, #46535C) var(--legacy-dark, #C3C6C0);
+    --ink-3: var(--legacy-light, #626760) var(--legacy-dark, #9AA4A8);
+    --rule: var(--legacy-light, #D6D3C7) var(--legacy-dark, #33434F);
+    --rule-strong: var(--legacy-light, #A8AAA1) var(--legacy-dark, #4B5B66);
+    --control: var(--legacy-light, #7F837B) var(--legacy-dark, #748691);
+    --accent: var(--legacy-light, #783E47) var(--legacy-dark, #E3B3B2);
+    --accent-strong: var(--legacy-light, #5F2F37) var(--legacy-dark, #F0C9C4);
+    --accent-wash: var(--legacy-light, #F1E4E1) var(--legacy-dark, #3A2A30);
+    --focus: var(--legacy-light, #783E47) var(--legacy-dark, #F5D6CF);
+    --ok: var(--legacy-light, #2F6B57) var(--legacy-dark, #7FB79D);
+    --warn: var(--legacy-light, #8A5A16) var(--legacy-dark, #D8B072);
+    --bad: var(--legacy-light, #8C3A32) var(--legacy-dark, #E39A94);
+    --btn-bg: var(--legacy-light, var(--accent)) var(--legacy-dark, #8F4F5B);
+    --btn-hover: var(--legacy-light, var(--accent-strong)) var(--legacy-dark, #7A3F4B);
+    --btn-ink: var(--legacy-light, #FFFAF5) var(--legacy-dark, #FFFFFF);
+    --btn-border: var(--legacy-light, transparent) var(--legacy-dark, #C97A86);
+    --band-bg: var(--legacy-light, #172637) var(--legacy-dark, var(--surface));
+    --band-ink: var(--legacy-light, #F5F3EC) var(--legacy-dark, #F2EEE3);
+    --demo-run-border: var(--legacy-light, var(--plate-ink-2)) var(--legacy-dark, var(--btn-border));
+  }
+  :root[data-theme="dark"] {
+    --legacy-light: ;
+    --legacy-dark: initial;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --legacy-light: ;
+      --legacy-dark: initial;
+    }
+  }
+}
+
 .site-header {
   position: relative;
   display: flex;
@@ -455,7 +497,7 @@
 .demo-run {
   background: var(--btn-bg);
   color: var(--btn-ink);
-  border-color: var(--btn-border);
+  border-color: var(--demo-run-border, light-dark(var(--plate-ink-2), var(--btn-border)));
   padding: 6px 12px;
 }
 .demo-run:hover {

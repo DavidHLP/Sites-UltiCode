@@ -5,6 +5,7 @@ import {origin, repository, sourceCommit, sourceDate, sourceRoutes} from '../../
 import {guideIntros} from '../../content/locales/zh-home-guides.mjs';
 import {projectIntros} from '../../content/locales/zh-project.mjs';
 import {sourceIntroductions, sourceIntroLimits} from '../../content/locales/zh-extra.mjs';
+import {screenshotPreview} from './screenshot-previews.mjs';
 
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const slug = value => value.normalize('NFKC').toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/[\s_]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
@@ -83,7 +84,12 @@ function renderEvidencePlates(html) {
     const description = homeCaption?.[2] || caption;
     const warningId = captionAttrs.match(/\bid="([^"]+)"/)?.[1];
     const descriptionAttributes = warningId ? `class="evidence-plate-description callout" id="${warningId}"` : 'class="evidence-plate-description"';
-    const lazyImage = image.includes(' loading=') ? image : image.replace(/>$/, ' loading="lazy">');
+    const preview = screenshotPreview(original);
+    const previewImage = preview ? image.replace(`src="${original}"`, `src="${preview.src}"`) : image;
+    const sizedImage = preview?.width
+      ? previewImage.replace(/\bwidth="\d+" height="\d+"/, `width="${preview.width}" height="${preview.height}"`)
+      : previewImage;
+    const lazyImage = sizedImage.includes(' loading=') ? sizedImage : sizedImage.replace(/>$/, ' loading="lazy">');
     return `<figure class="evidence-plate evidence-plate--${type}${warningId ? ' local-landing-shot' : ''}">
       <div class="evidence-plate-frame">
         <div class="evidence-plate-bar"><span class="evidence-plate-number">${String(++number).padStart(2, '0')}</span>${title}<span class="evidence-plate-meta">${metadata}</span></div>
@@ -230,5 +236,5 @@ export function layout(page, main, extra = '') {
   const title = page.path === '/' ? 'UltiCode — Programming education. In your hands.' : `${page.title} | UltiCode`;
   const siteHeader = header(page.path);
   if (page.home || page.path === '/showcase/') main = renderEvidencePlates(main);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f5f3ec"><meta name="description" content="${escapeHtml(page.description)}"><link rel="canonical" href="${origin}${page.path}"><link rel="alternate" hreflang="en" href="${origin}${page.path}"><link rel="alternate" hreflang="zh-CN" href="${origin}/zh-CN${page.path}"><link rel="alternate" hreflang="x-default" href="${origin}${page.path}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(page.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${origin}${page.path}"><meta property="og:image" content="${origin}/social-preview.jpg?v=20261024"><meta property="og:image:width" content="1585"><meta property="og:image:height" content="832"><meta name="twitter:card" content="summary_large_image"><title>${escapeHtml(title)}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/site.css?v=20261130"><script type="module" src="/app.js?v=20261130"></script></head><body>${siteHeader}${main}${footer()}${extra}${dialogs}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f5f3ec"><meta name="description" content="${escapeHtml(page.description)}"><link rel="canonical" href="${origin}${page.path}"><link rel="alternate" hreflang="en" href="${origin}${page.path}"><link rel="alternate" hreflang="zh-CN" href="${origin}/zh-CN${page.path}"><link rel="alternate" hreflang="x-default" href="${origin}${page.path}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(page.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${origin}${page.path}"><meta property="og:image" content="${origin}/social-preview.jpg?v=20261024"><meta property="og:image:width" content="1585"><meta property="og:image:height" content="832"><meta name="twitter:card" content="summary_large_image"><title>${escapeHtml(title)}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/site.css?v=20261130-2"><script type="module" src="/app.js?v=20261130"></script></head><body>${siteHeader}${main}${footer()}${extra}${dialogs}</body></html>`;
 }

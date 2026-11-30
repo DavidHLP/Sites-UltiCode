@@ -9,6 +9,7 @@ import extraTranslations from '../../content/locales/zh-extra.mjs';
 import {origin, repository, sourceCommit, sourceDate, sourceRoutes} from '../../content/site-config.mjs';
 import {chinesePath, localizeHtml} from './i18n.mjs';
 import {contentPage, escapeHtml, layout, plainText, renderMarkdown} from './render-content.mjs';
+import {buildScreenshotPreviews} from './screenshot-previews.mjs';
 
 const upstream = JSON.parse(await readFile(new URL('../../content/upstream.json', import.meta.url), 'utf8'));
 const root = new URL('../../', import.meta.url);
@@ -214,6 +215,7 @@ for (const page of pages) {
 }
 const untranslated = [...missing].filter(text=>!/^([\da-f]{7,40}|solution\.py|[\d ×.,]+|\d{4}-\d{2}-\d{2})$/.test(text));
 if (untranslated.length) throw new Error(`Missing Chinese translations (${untranslated.length}):\n${untranslated.join('\n')}`);
+await buildScreenshotPreviews(root);
 await mkdir(new URL('generated/',root),{recursive:true});
 await writeFile(new URL('generated/site-pages.json',root),JSON.stringify(output));
 await writeFile(new URL('public/search-index.json',root),JSON.stringify(search.en));

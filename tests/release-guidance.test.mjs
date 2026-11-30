@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import sharp from 'sharp';
 import ts from 'typescript';
 import { origin } from '../content/site-config.mjs';
 import { projectPages } from '../content/project.mjs';
@@ -9,6 +10,8 @@ import { guides } from '../content/guides.mjs';
 import upstream from '../content/upstream.json' with { type: 'json' };
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]+)"`))?.[1];
+const screenshotFile = (src) => new URL(`../public${src}`, import.meta.url);
 
 test('generated discovery resources use the confirmed official origin', async () => {
   // CI runs tests before the production build; generate the resources under test.
@@ -30,10 +33,11 @@ test('previously cached screenshot failures use versioned image and full-size UR
     const showcase = pages[`${prefix}/showcase/`];
     for (const name of names) {
       const url = `/assets/screenshots/${name}?v=20261029`;
-      assert.ok(showcase.includes(`src="${url}"`), `${prefix}: versioned image ${name}`);
+      const preview = `/assets/screenshots/previews/${name.replace('.jpg', '.webp')}?v=20261029`;
+      assert.ok(showcase.includes(`src="${preview}"`), `${prefix}: versioned image ${name}`);
       assert.ok(showcase.includes(`href="${url}"`), `${prefix}: versioned full-size link ${name}`);
     }
-    assert.ok(pages[`${prefix}/`].includes('src="/assets/screenshots/console-problem-list.jpg?v=20261029"'), `${prefix}: homepage practice plate`);
+    assert.ok(pages[`${prefix}/`].includes('src="/assets/screenshots/previews/console-problem-list.webp?v=20261029"'), `${prefix}: homepage practice plate`);
   }
   for (const [path, html] of Object.entries(pages)) {
     for (const name of names) {
@@ -63,11 +67,13 @@ test('home and showcase render complete evidence plates in both languages', asyn
         assert.match(plate.slice(0, plate.indexOf('<figcaption')), metadata);
         assert.match(plate.slice(plate.indexOf('<figcaption')), metadata);
         assert.match(plate, /class="evidence-plate-description\b[^"]*"[^>]*>\s*(?:<strong>[^<]+<\/strong>\s*)?[^<]+/);
-        assert.ok(plate.includes(`href="${src}">${originalLabel} ↗<`), src);
+        const original = plate.match(/<a class="evidence-plate-original" href="([^"]+)"/)?.[1];
+        assert.ok(plate.includes(`href="${original}">${originalLabel} ↗<`), src);
+        assert.ok(original?.startsWith('/assets/screenshots/') && !original.includes('/previews/'), src);
         assert.match(img, /\bwidth="[1-9]\d*"[^>]*\bheight="[1-9]\d*"/);
         assert.match(img, /\bloading="lazy"/);
         assert.match(figure, /evidence-plate--(reference|workflow)/);
-        if (src.endsWith('landing-light.jpg')) {
+        if (original.endsWith('landing-light.jpg')) {
           assert.match(figure, /evidence-plate--reference/);
           assert.match(plate, /id="local-landing-warning"/);
           assert.match(img, /aria-describedby="local-landing-warning"/);
@@ -116,8 +122,8 @@ test('each showcase workflow has one primary plate and management and Agent star
         assert.doesNotMatch(details[1], /\bopen\b/);
         assert.match(details[2], /evidence-plate--workflow/);
         if (id === 'management-gallery') {
-          for (const image of ['management-problems.jpg', 'submissions-audit-dark.png']) {
-            assert.ok(details[2].includes(`src="/assets/screenshots/${image}`), image);
+          for (const image of ['management-problems.webp', 'submissions-audit-dark.webp']) {
+            assert.ok(details[2].includes(`src="/assets/screenshots/previews/${image}`), image);
           }
         }
       }
@@ -133,7 +139,7 @@ test('the local Landing screenshot ends the showcase with its warning and origin
     assert.ok(last, prefix);
     assert.match(last, /evidence-plate--reference/);
     assert.match(last, /id="local-landing-warning"/);
-    assert.match(last, /src="\/assets\/screenshots\/landing-light\.jpg"[^>]*aria-describedby="local-landing-warning"/);
+    assert.match(last, /src="\/assets\/screenshots\/previews\/landing-light\.webp"[^>]*aria-describedby="local-landing-warning"/);
     assert.ok(last.includes(`href="/assets/screenshots/landing-light.jpg">${originalLabel} ↗<`));
   }
 });
@@ -146,7 +152,7 @@ test('home plates show practice, the judging workspace, contests and community',
     assert.deepEqual(html.match(/management-problems\.jpg|submissions-audit-dark\.png|landing-light\.jpg/g) ?? [], [], path);
     const screenshots = [...html.matchAll(/<img\b[^>]*\bsrc="\/assets\/screenshots\/([^"?]+)[^"]*"/g)];
     assert.deepEqual(screenshots.map(([, name]) => name), [
-      'console-problem-list.jpg', 'problem-detail-dark.png', 'contests-dark.png', 'forum-list-light.png',
+      'previews/console-problem-list.webp', 'previews/problem-detail-dark.webp', 'contests-dark.png', 'forum-list-light.png',
     ], path);
     const showcase = pages[prefix + '/showcase/'];
     for (const [, id] of html.matchAll(/href="[^"]*\/showcase\/#([^"]+)"/g)) {
@@ -207,6 +213,66 @@ test('image loading reserves intrinsic space and defers plates below the home il
   assert.match(css, /\.evidence-plate-bar\s*\{[^}]*min-height:\s*36px/);
   assert.match(css, /@media\s*\(max-width:\s*480px\)\s*\{\s*\.evidence-plate-bar[^{}]*\{[^}]*display:\s*none/);
   assert.match(css, /\.site-header :is\(\.search-open, \.theme-toggle\)\[hidden\]\s*\{[^}]*display:\s*inline-flex\s*!important[^}]*visibility:\s*hidden/);
+});
+
+test('generated screenshot previews stay within their byte and source width budgets', async () => {
+  const pages = JSON.parse(await read('generated/site-pages.json'));
+  const files = new Map();
+  const sizeFailures = new Set();
+  const formatFailures = new Set();
+  const checkedPairs = new Set();
+  for (const [route, html] of Object.entries(pages)) {
+    const eager = new Map();
+    for (const [block] of html.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>|<img\b[^>]*>/g)) {
+      for (const [tag] of block.matchAll(/<img\b[^>]*>/g)) {
+        const src = attribute(tag, 'src');
+        if (!src?.startsWith('/assets/screenshots/')) continue;
+        const original = block.match(/<a class="evidence-plate-original" href="([^"]+)"/)?.[1] ?? src;
+        for (const url of [src, original]) {
+          if (files.has(url)) continue;
+          const bytes = await readFile(screenshotFile(url));
+          const {width, height, format} = await sharp(bytes).metadata();
+          files.set(url, {bytes, width, height, format});
+        }
+        const preview = files.get(src);
+        const source = files.get(original);
+        const budget = block.startsWith('<figure class="evidence-plate evidence-plate--workflow') ? 250_000 : 180_000;
+        if (preview.bytes.length >= budget) sizeFailures.add(`${src}: ${preview.bytes.length} B (must be <${budget} B)`);
+        assert.ok(preview.width <= source.width, `${route}: ${src} exceeds source width`);
+        assert.equal(Number(attribute(tag, 'width')), preview.width, `${route}: ${src} intrinsic width`);
+        assert.equal(Number(attribute(tag, 'height')), preview.height, `${route}: ${src} intrinsic height`);
+        if (!['png', 'webp'].includes(preview.format)) formatFailures.add(`${src}: must be PNG or lossless WebP`);
+        const pair = `${src} ${original}`;
+        if (preview.format === 'webp' && !checkedPairs.has(pair)) {
+          assert.notEqual(src, original, `${src}: missing a distinct original`);
+          // VP8L is the first image chunk in the WebP emitted by the content build.
+          assert.equal(preview.bytes.toString('ascii', 12, 16), 'VP8L', `${src}: lossless encoding`);
+          const expected = sharp(source.bytes).resize({width: preview.width, withoutEnlargement: true});
+          const pixels = await sharp(preview.bytes).ensureAlpha().raw().toBuffer();
+          assert.ok(pixels.equals(await expected.ensureAlpha().raw().toBuffer()), `${src}: pixel difference`);
+          assert.ok(Math.abs(preview.height - source.height * preview.width / source.width) <= 0.5, `${src}: source aspect ratio`);
+          checkedPairs.add(pair);
+        }
+        // Chromium also checks lazy previews that intersect the initial viewport.
+        if (attribute(tag, 'loading') !== 'lazy') eager.set(screenshotFile(src).pathname, preview.bytes.length);
+      }
+    }
+    assert.ok([...eager.values()].reduce((total, size) => total + size, 0) < 500_000, `${route}: eager previews`);
+  }
+  assert.ok(files.size > 0, 'screenshot previews were checked');
+  assert.deepEqual([...sizeFailures], []);
+  assert.deepEqual([...formatFailures], []);
+});
+
+test('public pages load the same theme colors when light-dark() is unavailable', async () => {
+  const [styles, site] = await Promise.all([read('public/styles.css'), read('public/site.css')]);
+  const themeColors = [...styles.matchAll(/^  (--[\w-]+): light-dark\((.*), (.*)\);$/gm)];
+  assert.ok(themeColors.length > 0);
+  assert.match(site, /@supports not \(color: light-dark\(white, black\)\)/);
+  for (const [, token, light, dark] of themeColors) {
+    assert.ok(site.includes(`${token}: var(--legacy-light, ${light}) var(--legacy-dark, ${dark});`), token);
+  }
+  assert.match(site, /\.demo-run \{[^}]*border-color: var\(--demo-run-border, light-dark\(var\(--plate-ink-2\), var\(--btn-border\)\)\)/);
 });
 
 test('HTML routing reuses the favicon and provides fresh strict CSP nonces', async () => {
@@ -274,9 +340,9 @@ test('public workflows, reference images and downloads are available in both lan
     assert.match(showcase, /earlier attempt that did not complete|此前未完成的分析/);
     assert.match(showcase, /submission source was not sent|提交源码未发送/);
     assert.match(showcase, /not a verified diagnosis|并非经验证的诊断/);
-    assert.match(showcase, /src="\/assets\/screenshots\/landing-light.jpg" width="1264" height="720"/);
-    assert.match(showcase, /src="\/assets\/screenshots\/management-problems\.jpg\?v=20261029" width="1280" height="720"/);
-    assert.match(showcase, /src="\/assets\/screenshots\/console-problem-list\.jpg\?v=20261029" width="1264" height="720"/);
+    assert.match(showcase, /src="\/assets\/screenshots\/previews\/landing-light\.webp" width="880" height="501"/);
+    assert.match(showcase, /src="\/assets\/screenshots\/previews\/management-problems\.webp\?v=20261029" width="1280" height="720"/);
+    assert.match(showcase, /src="\/assets\/screenshots\/previews\/console-problem-list\.webp\?v=20261029" width="1264" height="720"/);
     for (const name of ['console-forum-detail.jpg', 'console-solutions.jpg', 'console-appearance.jpg', 'console-rankings.jpg']) {
       assert.ok(showcase.includes(`/assets/screenshots/${name}`), `${prefix}: ${name}`);
     }
