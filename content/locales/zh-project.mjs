@@ -3,7 +3,56 @@ import upstream from '../upstream.json' with { type: 'json' };
 const checkedDate = upstream.checkedAt.slice(0, 10);
 const sourceDate = upstream.sourceDate.slice(0, 10);
 
+export const projectIntros = {
+  '/product/': {
+    limits: ['The documented workflows do not verify a live judging service or integrations at your institution.', '现有文档说明了工作流程，未验证实时评测服务或贵机构的系统集成。'],
+  },
+  '/institutions/': {
+    limits: ['Institutional fit, production isolation and support terms require separate verification.', '机构适配性、生产隔离与支持条款需要另行验证。'],
+  },
+  '/deployment/': {
+    limits: ['The public runbooks do not verify your capacity, isolation or recovery targets.', '公开运维手册未验证你的服务容量、隔离措施或恢复目标。'],
+  },
+  '/security/': {
+    limits: ['The documented controls do not establish security certification or assurance for your deployment.', '公开文档中的安全控制不构成安全认证，也不能确认你的部署符合安全要求。'],
+  },
+  '/community/': {
+    limits: ['Public discussion and open issues do not establish a delivery date or support commitment.', '公开讨论和未关闭的 Issue 无法确认交付时间或支持承诺。'],
+  },
+  '/licensing/': {
+    limits: ['The repository license does not grant rights to third-party content or student work.', '仓库许可证不授予第三方内容或学生作品的使用权。'],
+    next: ['#license-summary', 'Read the license'],
+  },
+  '/pricing/': {
+    limits: ['Actual costs depend on your infrastructure, staffing and enabled services.', '实际成本取决于你的基础设施、人员和已启用的服务。'],
+  },
+  '/evaluation/': {
+    limits: ['The protocol does not certify a deployment or reserve a managed pilot.', '评估协议不提供部署认证，也不预留托管试点。'],
+  },
+  '/verification/': {
+    limits: ['The local observations do not establish throughput, recovery time or a new submission verdict.', '本地观察无法确认吞吐量、恢复时间或一次新提交的评测结果。'],
+    next: ['/evaluation/', 'Use the evaluation protocol'],
+  },
+  '/support/': {
+    limits: ['The public channels do not offer a guaranteed response time or an emergency service.', '公开渠道不承诺响应时间，也不提供紧急服务。'],
+    next: ['#support-channels', 'Choose the channel for the question'],
+  },
+  '/showcase/': {
+    limits: ['Screenshots illustrate interfaces with sample data and do not verify production behavior.', '截图以示例数据展示界面，未验证生产环境中的实际表现。'],
+    next: ['/get-started/', 'Prepare your environment'],
+  },
+  '/updates/': {
+    limits: ['A source change or an open issue alone does not establish a release or a delivery date.', '单凭源码变更或未关闭的 Issue 无法确认已发布版本或交付日期。'],
+    next: ['#release-status', 'View the current release status'],
+  },
+  '/privacy/': {
+    limits: ['This notice does not cover data handling on your self-hosted installation.', '此说明不涵盖你的自托管环境中的数据处理。'],
+    next: ['#privacy-questions', 'Questions and deletion'],
+  },
+};
+
 export default {
+  ...Object.fromEntries(Object.values(projectIntros).map(({limits}) => limits)),
   "Find a problem, write code, review the result": "找题、编写代码、查看结果",
   "Browse and search the problem library, narrow the selection by category, and open a problem in the coding workspace. The workspace brings together the statement, editorials, submissions, code, test cases and results in adjustable panels.": "浏览和搜索题库，按分类缩小范围，再进入题目编码工作台。工作台通过可调整的面板集中展示题面、题解、提交、代码、测试用例与结果。",
   "Choose an available language, work in the editor, try test cases and submit for judging. Review the verdict and available judging details, then return to the code or submission history for another attempt. Available languages, limits and details depend on the problem and deployment.": "选择可用语言，在编辑器中编写代码、试运行用例，再提交评测。查看判定与可用评测详情，随后返回代码或提交记录继续尝试。可用语言、限制和详情取决于题目与部署。",
@@ -89,10 +138,11 @@ export default {
   'Evaluate UltiCode with your institution’s requirements': '按机构需求评估 UltiCode',
   'A practical procurement checklist and pilot sequence for identity, student data, deployment, availability and support.': '涵盖身份、学生数据、部署、可用性和支持的实用采购清单与试点步骤。',
   'The questions to settle first': '优先明确的问题',
+  'Institutional evaluation questions': '机构评估问题',
   'A useful pilot leaves IT, instructors and procurement with the same understanding of what can run, who operates it and which requirements still need work.': '有价值的试点应让 IT、教师和采购人员对可运行的内容、运营责任以及尚待满足的需求形成共同认识。',
   'Question': '问题',
-  'What the public project establishes': '公开项目已确立的内容',
-  'Your adoption decision': '您的采用决策',
+  'Public evidence': '公开依据',
+  'To verify': '待验证',
   'Who controls identity?': '谁管理身份？',
   'The platform has account, session, OAuth and authorization boundaries.': '平台具有账号、会话、OAuth 与授权边界。',
   'Validate required identity-provider integration, provisioning, role assignment and offboarding. Do not infer SAML or SCIM compatibility.': '验证所需的身份提供方集成、账号开通、角色分配与离职停用流程。不能据此推断 SAML 或 SCIM 兼容性。',

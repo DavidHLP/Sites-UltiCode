@@ -31,6 +31,54 @@ themeButton.addEventListener('click', () => {
   updateThemeLabel();
 });
 
+const outlineSections = new Map();
+for (const link of document.querySelectorAll('.page-outline a[href^="#"], .page-outline-mobile a[href^="#"]')) {
+  const heading = document.getElementById(link.getAttribute('href').slice(1));
+  if (!heading) continue;
+  if (!outlineSections.has(heading)) outlineSections.set(heading, []);
+  outlineSections.get(heading).push(link);
+}
+if (outlineSections.size) {
+  let activeLinks = [];
+  let frame = 0;
+  const updateOutline = () => {
+    frame = 0;
+    let current = [];
+    const atPageEnd = window.scrollY > 0 && window.scrollY + window.innerHeight >= root.scrollHeight - 1;
+    for (const [heading, links] of outlineSections) {
+      if (!atPageEnd && heading.getBoundingClientRect().top > 96) break;
+      current = links;
+    }
+    if (current === activeLinks) return;
+    for (const link of activeLinks) link.removeAttribute('aria-current');
+    for (const link of current) link.setAttribute('aria-current', 'location');
+    activeLinks = current;
+  };
+  const scheduleOutline = () => {
+    if (!frame) frame = requestAnimationFrame(updateOutline);
+  };
+  scheduleOutline();
+  window.addEventListener('scroll', scheduleOutline, {passive: true});
+  window.addEventListener('resize', scheduleOutline);
+  window.addEventListener('load', scheduleOutline);
+}
+
+const scrollRegions = document.querySelectorAll('.table-scroll');
+if (scrollRegions.length && 'ResizeObserver' in window) {
+  const updateFade = region => {
+    const remaining = region.scrollWidth - region.clientWidth - region.scrollLeft;
+    region.parentElement.classList.toggle('can-scroll-right', remaining > 1);
+  };
+  const resizeTables = new ResizeObserver(entries => {
+    for (const {target} of entries) updateFade(target.closest('.table-scroll'));
+  });
+  for (const region of scrollRegions) {
+    region.addEventListener('scroll', () => updateFade(region), {passive: true});
+    resizeTables.observe(region);
+    resizeTables.observe(region.querySelector('table'));
+  }
+}
+
 document.querySelectorAll('dialog').forEach(dialog => {
   dialog.querySelector('.dialog-close')?.addEventListener('click', () => dialog.close());
 });
