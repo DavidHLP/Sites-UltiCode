@@ -194,6 +194,22 @@ test('home hero leads with product and actions before a single three-step illust
   }
 });
 
+test('plate numbers and metadata use the locked typographic weights', async () => {
+  const site = await read('public/site.css');
+  assert.match(site, /\.evidence-plate-number\s*\{[^}]*font-weight:\s*600\b/);
+  assert.match(site, /\n\.evidence-plate-meta\s*\{[^}]*font-weight:\s*500\b/);
+  assert.match(site, /\n\.evidence-plate-meta\s*\{[^}]*line-height:\s*var\(--meta-line\)/);
+});
+
+test('document prose and intros use the measure defined for each language', async () => {
+  const [styles, site] = await Promise.all([read('public/styles.css'), read('public/site.css')]);
+  assert.match(styles, /:root\s*\{[^}]*--measure:\s*68ch/);
+  assert.match(styles, /html\[lang="zh-CN"\]\s*\{[^}]*--measure:\s*34em/);
+  assert.match(site, /\n\.prose\s*\{[^}]*max-width:\s*var\(--measure\)/);
+  assert.match(site, /\n\.document-intro\s*\{[^}]*max-width:\s*var\(--measure\)/);
+  assert.match(site, /\n\.document-heading\s*>\s*p:last-child\s*\{[^}]*max-width:\s*var\(--measure\)/);
+});
+
 test('image loading reserves intrinsic space and defers plates below the home illustration', async () => {
   const pages = JSON.parse(await read('generated/site-pages.json'));
   for (const [route, html] of Object.entries(pages)) {
