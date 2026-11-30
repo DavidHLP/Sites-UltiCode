@@ -2,17 +2,26 @@ import { repository, websiteRepository, sourceCommit, sourceDate } from './site-
 
 const source = `${repository}/blob/${sourceCommit}`;
 
+export const institutionalDecisionSummary = [
+  'Self-hosted',
+  'MIT license',
+  'No managed SLA',
+  'Sandboxed judging; production isolation to verify',
+];
+
+export const institutionalReviewDownloads = '<a href="/resources/institutional-review-pack.md" download>Download the technical review pack</a> · <a href="/resources/institutional-review-checklist.md" download>Download the decision worksheet</a>';
+
 export const evaluationPages = [
   {
     path: '/evaluation/',
     title: 'An evaluation you can reproduce',
     label: 'Evaluation protocol',
     description: 'A practical self-hosted evaluation with source references, responsibilities, acceptance criteria and a clear exit decision.',
+    decisionSummary: institutionalDecisionSummary,
     body: `
       <section id="evaluation-model"><h2>Start with the available service model</h2>
-        <p>UltiCode is available as MIT-licensed source for self-hosted evaluation. Your team supplies infrastructure, permitted test data and an operator. The public project provides code, guides and community issue tracking; this website does not sell a managed pilot or reserve implementation time.</p>
+        <p>Your team supplies infrastructure, permitted test data and an operator. ${institutionalReviewDownloads}</p>
         <p>No software subscription is required to obtain the source. Infrastructure, staff time and any enabled external model calls remain your costs. A separate service arrangement exists only if you and a provider actually agree one.</p>
-        <p><a class="button primary" href="/resources/institutional-review-pack.md" download>Download the technical review pack ↓</a> · <a href="/resources/institutional-review-checklist.md" download>Download the decision worksheet</a></p>
       </section>
       <section id="evaluation-plan"><h2>A bounded sequence</h2>
         <div class="table-scroll"><table><thead><tr><th scope="col">Stage</th><th scope="col">Action</th><th scope="col">Keep as evidence</th></tr></thead><tbody>
