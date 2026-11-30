@@ -5,6 +5,7 @@ import {origin, repository, sourceCommit, sourceDate, sourceRoutes} from '../../
 import {guideIntros} from '../../content/locales/zh-home-guides.mjs';
 import {projectIntros} from '../../content/locales/zh-project.mjs';
 import {sourceIntroductions, sourceIntroLimits} from '../../content/locales/zh-extra.mjs';
+import {screenshotPreview} from './screenshot-previews.mjs';
 
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const slug = value => value.normalize('NFKC').toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/[\s_]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
@@ -83,7 +84,12 @@ function renderEvidencePlates(html) {
     const description = homeCaption?.[2] || caption;
     const warningId = captionAttrs.match(/\bid="([^"]+)"/)?.[1];
     const descriptionAttributes = warningId ? `class="evidence-plate-description callout" id="${warningId}"` : 'class="evidence-plate-description"';
-    const lazyImage = image.includes(' loading=') ? image : image.replace(/>$/, ' loading="lazy">');
+    const preview = screenshotPreview(original);
+    const previewImage = preview ? image.replace(`src="${original}"`, `src="${preview.src}"`) : image;
+    const sizedImage = preview?.width
+      ? previewImage.replace(/\bwidth="\d+" height="\d+"/, `width="${preview.width}" height="${preview.height}"`)
+      : previewImage;
+    const lazyImage = sizedImage.includes(' loading=') ? sizedImage : sizedImage.replace(/>$/, ' loading="lazy">');
     return `<figure class="evidence-plate evidence-plate--${type}${warningId ? ' local-landing-shot' : ''}">
       <div class="evidence-plate-frame">
         <div class="evidence-plate-bar"><span class="evidence-plate-number">${String(++number).padStart(2, '0')}</span>${title}<span class="evidence-plate-meta">${metadata}</span></div>
