@@ -264,6 +264,17 @@ test('generated screenshot previews stay within their byte and source width budg
   assert.deepEqual([...formatFailures], []);
 });
 
+test('public pages load the same theme colors when light-dark() is unavailable', async () => {
+  const [styles, site] = await Promise.all([read('public/styles.css'), read('public/site.css')]);
+  const themeColors = [...styles.matchAll(/^  (--[\w-]+): light-dark\((.*), (.*)\);$/gm)];
+  assert.ok(themeColors.length > 0);
+  assert.match(site, /@supports not \(color: light-dark\(white, black\)\)/);
+  for (const [, token, light, dark] of themeColors) {
+    assert.ok(site.includes(`${token}: var(--legacy-light, ${light}) var(--legacy-dark, ${dark});`), token);
+  }
+  assert.match(site, /\.demo-run \{[^}]*border-color: var\(--demo-run-border, light-dark\(var\(--plate-ink-2\), var\(--btn-border\)\)\)/);
+});
+
 test('HTML routing reuses the favicon and provides fresh strict CSP nonces', async () => {
   const source = (await read('app/[[...slug]]/route.ts')).replace(
     "'../../generated/site-pages.json'",
