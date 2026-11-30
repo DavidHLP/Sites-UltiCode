@@ -3,7 +3,7 @@ import { sourceDate, sourceCommit } from '../site-config.mjs';
 
 const date = new Date(upstream.sourceDate).toLocaleDateString('zh-CN', { timeZone:'UTC', year:'numeric', month:'long', day:'numeric' });
 
-export const sourceIntroLimits = [
+export const sourceIntroScopeLimit = [
   'The snapshot does not verify other revisions or any specific deployment.',
   '该快照未验证其他版本或任何具体部署。',
 ];
@@ -21,7 +21,7 @@ export const sourceIntroductions = {
 
 export default {
   ...Object.fromEntries(Object.values(sourceIntroductions)),
-  [sourceIntroLimits[0]]: sourceIntroLimits[1],
+  [sourceIntroScopeLimit[0]]: sourceIntroScopeLimit[1],
   'Agent workspace · local development': 'Agent 工作区 · 本地开发环境',
   'This experimental workspace requires administrator enablement and model configuration. The first screenshot shows an earlier Sandbox Error and a later Accepted result after the local sandbox configuration was corrected. The Agent screenshots include an earlier error analysis and a later Accepted result analysis, both based on submission metadata; the submission source was not sent. The Accepted analysis screenshot also shows a collapsed earlier attempt that did not complete. Model responses can be wrong, and the suggested checks have not been verified.': '此实验性工作区需要管理员启用并配置模型。第一张截图展示本地沙箱配置修复前的 Sandbox Error 和修复后的 Accepted 结果。Agent 截图分别展示此前错误的分析和之后 Accepted 结果的分析，均基于提交元数据；提交源码未发送。Accepted 分析截图中还折叠显示了此前未完成的分析。模型回答可能出错，截图中的排查建议尚未验证。',
   'Review an Accepted result': '查看通过结果分析',

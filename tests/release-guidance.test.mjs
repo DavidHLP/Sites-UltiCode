@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import ts from 'typescript';
 import { origin } from '../content/site-config.mjs';
@@ -88,6 +91,31 @@ test('home and showcase render complete evidence plates in both languages', asyn
 });
 
 const showcaseSections = ['practice-gallery', 'contests-gallery', 'submissions-gallery', 'community-contests-gallery', 'management-gallery', 'local-agent'];
+
+test('showcase references survive manifest reordering and identify a missing screenshot by filename', async (t) => {
+  const fixture = await mkdtemp(join(tmpdir(), 'sites-showcase-'));
+  t.after(() => rm(fixture, {recursive: true, force: true}));
+  for (const path of ['content', 'scripts/content']) {
+    await cp(new URL(`../${path}`, import.meta.url), join(fixture, path), {recursive: true});
+  }
+  await symlink(fileURLToPath(new URL('../node_modules', import.meta.url)), join(fixture, 'node_modules'), 'junction');
+  await mkdir(join(fixture, 'public/assets/screenshots'), {recursive: true});
+  // This fixture exercises the HTML build. The image pipeline has its own budget test.
+  const build = () => execFileSync(process.execPath, ['scripts/content/build-content.mjs'], {cwd: fixture, stdio: 'pipe'});
+  const manifest = join(fixture, 'content/upstream.json');
+  const screenshots = [...upstream.screenshots].reverse();
+  await writeFile(manifest, JSON.stringify({...upstream, screenshots}));
+  build();
+  const expected = JSON.parse(await read('generated/site-pages.json'));
+  const reordered = JSON.parse(await readFile(join(fixture, 'generated/site-pages.json'), 'utf8'));
+  for (const route of ['/showcase/', '/zh-CN/showcase/']) {
+    assert.ok(reordered[route] === expected[route], `${route} preserves plate order and public anchors`);
+  }
+
+  const missing = 'problem-set-dark.png';
+  await writeFile(manifest, JSON.stringify({...upstream, screenshots: screenshots.filter(shot => shot.filename !== missing)}));
+  assert.throws(build, /Missing showcase screenshot: problem-set-dark\.png/);
+});
 
 test('the showcase workflow index links to six sections in both languages', async () => {
   const pages = JSON.parse(await read('generated/site-pages.json'));
@@ -183,6 +211,7 @@ test('home hero leads with product and actions before a single three-step illust
     assert.doesNotMatch(hero, /\bproduct-figure\b/, prefix + '/');
     assert.match(hero, /class="intro-label"[\s\S]*<h1\b[\s\S]*class="hero-description"[\s\S]*data-track="hero_get_started"[\s\S]*data-track="hero_showcase"[\s\S]*<figure\b/);
     assert.equal((hero.match(/<figure\b/g) || []).length, 1);
+    // The HTML/CSS illustration replaces the hero image, so there is no image fetch to prioritize.
     assert.doesNotMatch(hero, /<img\b/);
     const steps = hero.match(/<ol\b[^>]*>([\s\S]*?)<\/ol>/)?.[1];
     assert.ok(steps);
@@ -192,6 +221,22 @@ test('home hero leads with product and actions before a single three-step illust
   for (const stylesheet of ['public/styles.css', 'public/site.css']) {
     assert.doesNotMatch(await read(stylesheet), /\.product-figure[^{}]*\{[^}]*\border\s*:\s*-1/);
   }
+});
+
+test('plate numbers and metadata use the locked typographic weights', async () => {
+  const site = await read('public/site.css');
+  assert.match(site, /\.evidence-plate-number\s*\{[^}]*font-weight:\s*600\b/);
+  assert.match(site, /\n\.evidence-plate-meta\s*\{[^}]*font-weight:\s*500\b/);
+  assert.match(site, /\n\.evidence-plate-meta\s*\{[^}]*line-height:\s*var\(--meta-line\)/);
+});
+
+test('document prose and intros use the measure defined for each language', async () => {
+  const [styles, site] = await Promise.all([read('public/styles.css'), read('public/site.css')]);
+  assert.match(styles, /:root\s*\{[^}]*--measure:\s*68ch/);
+  assert.match(styles, /html\[lang="zh-CN"\]\s*\{[^}]*--measure:\s*34em/);
+  assert.match(site, /\n\.prose\s*\{[^}]*max-width:\s*var\(--measure\)/);
+  assert.match(site, /\n\.document-intro\s*\{[^}]*max-width:\s*var\(--measure\)/);
+  assert.match(site, /\n\.document-heading\s*>\s*p:last-child\s*\{[^}]*max-width:\s*var\(--measure\)/);
 });
 
 test('image loading reserves intrinsic space and defers plates below the home illustration', async () => {

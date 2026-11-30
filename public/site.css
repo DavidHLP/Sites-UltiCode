@@ -255,14 +255,14 @@
 .document-article{min-width:0;color:var(--ink);font-size:1rem}
 .document-heading{margin-bottom:43px}
 .document-heading h1{max-width:780px}
-.document-heading>p:last-child{margin-top:24px;max-width:68ch;font-size:var(--lead-size);line-height:var(--lead-line)}
+.document-heading>p:last-child{margin-top:24px;max-width:var(--measure);font-size:var(--lead-size);line-height:var(--lead-line)}
 .document-heading .section-label{font-size:12px}
 .decision-summary{display:flex;flex-wrap:wrap;gap:4px 16px;max-width:68ch;margin:20px 0 0;padding:10px 14px;list-style:none;border:1px solid var(--rule);background:var(--wash);font-size:.875rem;font-weight:600}
-.document-intro{max-width:68ch;margin:24px 0 0;padding-block:12px;border-block:1px solid var(--rule);display:grid;gap:8px}
+.document-intro{max-width:var(--measure);margin:24px 0 0;padding-block:12px;border-block:1px solid var(--rule);display:grid;gap:8px}
 .document-intro>div{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);align-items:baseline;gap:2px 12px}
 .document-intro dt{font-size:.875rem;font-weight:600;color:var(--ink-2)}
 .document-intro dd{margin:0}
-.prose{max-width:68ch}
+.prose{max-width:var(--measure)}
 .prose h2{margin:48px 0 16px;scroll-margin-top:32px}
 .prose section:first-child>h2:first-child{margin-top:0}
 .prose h3{margin:32px 0 12px}
@@ -389,6 +389,7 @@
 }
 .evidence-plate-number {
   font-family: var(--mono);
+  font-weight: 600;
 }
 .evidence-plate-bar .evidence-plate-title {
   flex: 1 1 9ch;
@@ -400,6 +401,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
+  font-weight: 500;
+  line-height: var(--meta-line);
 }
 .evidence-plate-media a {
   display: block;

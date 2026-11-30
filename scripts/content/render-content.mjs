@@ -4,7 +4,7 @@ import {costAndAvailabilityLabel, screenshotProvenance} from '../../content/proj
 import {origin, repository, sourceCommit, sourceDate, sourceRoutes} from '../../content/site-config.mjs';
 import {guideIntros} from '../../content/locales/zh-home-guides.mjs';
 import {projectIntros} from '../../content/locales/zh-project.mjs';
-import {sourceIntroductions, sourceIntroLimits} from '../../content/locales/zh-extra.mjs';
+import {sourceIntroductions, sourceIntroScopeLimit} from '../../content/locales/zh-extra.mjs';
 import {screenshotPreview} from './screenshot-previews.mjs';
 
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -188,8 +188,7 @@ function wrapTables(body, title) {
       }
       const caption = contents.match(/^\s*<caption>([\s\S]*?)<\/caption>/)?.[1];
       const label = escapeHtml(caption ? plainText(caption) : section);
-      const namedContents = caption ? contents : `<caption>${label}</caption>${contents}`;
-      return `<div class="table-frame"><div class="table-scroll" tabindex="0" role="region" aria-label="${label}">${table}${namedContents}</table></div></div>`;
+      return `<div class="table-frame"><div class="table-scroll" tabindex="0" role="region" aria-label="${label}">${table}${contents}</table></div></div>`;
     });
 }
 
@@ -199,7 +198,7 @@ export function contentPage(page) {
   const sourceFile = sourceFiles.get(page.path);
   const details = sourceFile ? {
     establishes: sourceIntroductions[sourceFile],
-    limits: sourceIntroLimits,
+    scopeLimit: sourceIntroScopeLimit,
     next: [`${repository}/blob/${sourceCommit}/${sourceFile}`, 'Read or download the original ↗'],
   } : documentIntros[page.path];
   if (details) {
@@ -216,7 +215,7 @@ export function contentPage(page) {
     }
     intro = `<dl class="document-intro">
       <div><dt>What this page establishes</dt><dd>${escapeHtml(details.establishes?.[0] ?? page.description)}</dd></div>
-      <div><dt>What this page does not establish</dt><dd>${escapeHtml(details.limits[0])}</dd></div>
+      <div><dt>What this page does not establish</dt><dd>${escapeHtml(details.scopeLimit[0])}</dd></div>
       <div><dt>Next step</dt><dd>${next}</dd></div>
     </dl>`;
   }
@@ -236,5 +235,5 @@ export function layout(page, main, extra = '') {
   const title = page.path === '/' ? 'UltiCode — Programming education. In your hands.' : `${page.title} | UltiCode`;
   const siteHeader = header(page.path);
   if (page.home || page.path === '/showcase/') main = renderEvidencePlates(main);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f5f3ec"><meta name="description" content="${escapeHtml(page.description)}"><link rel="canonical" href="${origin}${page.path}"><link rel="alternate" hreflang="en" href="${origin}${page.path}"><link rel="alternate" hreflang="zh-CN" href="${origin}/zh-CN${page.path}"><link rel="alternate" hreflang="x-default" href="${origin}${page.path}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(page.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${origin}${page.path}"><meta property="og:image" content="${origin}/social-preview.jpg?v=20261024"><meta property="og:image:width" content="1585"><meta property="og:image:height" content="832"><meta name="twitter:card" content="summary_large_image"><title>${escapeHtml(title)}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/site.css?v=20261130-2"><script type="module" src="/app.js?v=20261130"></script></head><body>${siteHeader}${main}${footer()}${extra}${dialogs}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f5f3ec"><meta name="description" content="${escapeHtml(page.description)}"><link rel="canonical" href="${origin}${page.path}"><link rel="alternate" hreflang="en" href="${origin}${page.path}"><link rel="alternate" hreflang="zh-CN" href="${origin}/zh-CN${page.path}"><link rel="alternate" hreflang="x-default" href="${origin}${page.path}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(page.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${origin}${page.path}"><meta property="og:image" content="${origin}/social-preview.jpg?v=20261024"><meta property="og:image:width" content="1585"><meta property="og:image:height" content="832"><meta name="twitter:card" content="summary_large_image"><title>${escapeHtml(title)}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/site.css?v=20261130-3"><script type="module" src="/app.js?v=20261130"></script></head><body>${siteHeader}${main}${footer()}${extra}${dialogs}</body></html>`;
 }
