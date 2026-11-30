@@ -1,7 +1,19 @@
 import { repository, websiteRepository, sourceCommit } from './site-config.mjs';
+import upstream from './upstream.json' with { type: 'json' };
 
 const snapshot = `${repository}/blob/${sourceCommit}`;
 const sourceNote = (files) => `<p class="source-note">Based on the public source snapshot, not a production deployment assessment. ${files.map(([name, path]) => `<a href="${snapshot}/${path}">${name}</a>`).join(' · ')}.</p>`;
+
+export function screenshotProvenance(filename) {
+  const reference = upstream.screenshots.some(shot => shot.filename === filename);
+  const landing = filename === 'landing-light.jpg';
+  return {
+    source: reference ? 'Public repository' : 'Local development',
+    theme: landing || filename.endsWith('-light.png') ? 'Light appearance' : 'Dark appearance',
+    commit: reference ? upstream.screenshotSourceCommit.slice(0, 7) : null,
+    date: landing ? '2026-10-29' : null,
+  };
+}
 
 export const projectPages = [
   {

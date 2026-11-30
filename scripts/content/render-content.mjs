@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import path from 'node:path';
+import {screenshotProvenance} from '../../content/project.mjs';
 import {origin, repository, sourceCommit, sourceDate, sourceRoutes} from '../../content/site-config.mjs';
 
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -59,6 +60,40 @@ export function plainText(html) {
 
 export function tableOfContents(html) {
   return [...html.matchAll(/<h2\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/h2>/g)].map(match => ({id: match[1], title: plainText(match[2])}));
+}
+
+function renderEvidencePlates(html) {
+  // Match the authored home and showcase figures before localization.
+  const figures = /(?:<h3([^>]*)>([^<]*)<\/h3>\s*)?<figure (data-workflow-plate|class="showcase-shot(?: local-landing-shot)?")>(<a\b[^>]*>)(<img\b[^>]*>)<\/a><figcaption([^>]*)>([\s\S]*?)<\/figcaption><\/figure>/g;
+  let number = 0;
+  return html.replace(figures, (_, headingAttrs, heading, figure, link, image, captionAttrs, caption) => {
+    const home = figure === 'data-workflow-plate';
+    const original = image.match(/\bsrc="([^"]+)"/)[1];
+    const filename = path.posix.basename(original.split('?')[0]);
+    const {source, theme, date, commit} = screenshotProvenance(filename);
+    const type = !home && (image.includes('data-public-reference') || filename === 'landing-light.jpg') ? 'reference' : 'workflow';
+    const metadata = `<span class="evidence-plate-source">${source}</span><span class="evidence-plate-theme">${theme}</span>`;
+    const provenance = date ? `<time datetime="${date}">${date}</time>` : commit ? `<span>${commit}</span>` : '';
+    const homeCaption = home ? caption.match(/^<strong>([^<]+)<\/strong><span>([^<]+)<\/span>$/) : null;
+    const title = heading === undefined
+      ? `<span class="evidence-plate-title">${homeCaption?.[1] || 'Landing'}</span>`
+      : `<h3 class="evidence-plate-title"${headingAttrs}>${heading}</h3>`;
+    const description = homeCaption?.[2] || caption.replace(/ <a\b[^>]*>Open full image ↗<\/a>$/, '');
+    const warningId = captionAttrs.match(/\bid="([^"]+)"/)?.[1];
+    const descriptionAttributes = warningId ? `class="evidence-plate-description callout" id="${warningId}"` : 'class="evidence-plate-description"';
+    const lazyImage = image.includes(' loading=') ? image : image.replace(/>$/, ' loading="lazy">');
+    return `<figure class="evidence-plate evidence-plate--${type}${warningId ? ' local-landing-shot' : ''}">
+      <div class="evidence-plate-frame">
+        <div class="evidence-plate-bar"><span class="evidence-plate-number">${String(++number).padStart(2, '0')}</span>${title}<span class="evidence-plate-meta">${metadata}</span></div>
+        <div class="evidence-plate-media">${link}${lazyImage}</a></div>
+      </div>
+      <figcaption class="evidence-plate-caption">
+        <span class="evidence-plate-meta">${metadata}</span>
+        <span ${descriptionAttributes}>${description}</span>
+        ${provenance}<a class="evidence-plate-original" href="${original}">Open full image ↗</a>
+      </figcaption>
+    </figure>`;
+  });
 }
 
 const mainNavigation = [['/product/','Product'],['/get-started/','Get started'],['/docs/','Docs'],['/updates/','Updates'],['/community/','Community'],['/institutions/','For institutions']];
@@ -143,5 +178,6 @@ const dialogs = `<dialog id="search-dialog" aria-labelledby="search-title"><div 
 export function layout(page, main, extra = '') {
   const title = page.path === '/' ? 'UltiCode — Programming education. In your hands.' : `${page.title} | UltiCode`;
   const siteHeader = header(page.path);
+  if (page.home || page.path === '/showcase/') main = renderEvidencePlates(main);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f5f3ec"><meta name="description" content="${escapeHtml(page.description)}"><link rel="canonical" href="${origin}${page.path}"><link rel="alternate" hreflang="en" href="${origin}${page.path}"><link rel="alternate" hreflang="zh-CN" href="${origin}/zh-CN${page.path}"><link rel="alternate" hreflang="x-default" href="${origin}${page.path}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(page.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${origin}${page.path}"><meta property="og:image" content="${origin}/social-preview.jpg?v=20261024"><meta property="og:image:width" content="1585"><meta property="og:image:height" content="832"><meta name="twitter:card" content="summary_large_image"><title>${escapeHtml(title)}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/site.css?v=20261029"><script type="module" src="/app.js"></script></head><body>${siteHeader}${main}${footer()}${extra}${dialogs}</body></html>`;
 }

@@ -44,6 +44,72 @@ test('previously cached screenshot failures use versioned image and full-size UR
   }
 });
 
+test('home and showcase render complete evidence plates in both languages', async () => {
+  const pages = JSON.parse(await read('generated/site-pages.json'));
+  for (const [prefix, originalLabel, localSource] of [
+    ['', 'Open full image', 'Local development'],
+    ['/zh-CN', '打开原图', '本地开发'],
+  ]) {
+    for (const [route, count] of [['/', 6], ['/showcase/', upstream.screenshots.length + 11]]) {
+      const html = pages[prefix + route];
+      const plates = [...html.matchAll(/<figure class="evidence-plate\b[^"]*"[^>]*>([\s\S]*?)<\/figure>/g)];
+      assert.equal(plates.length, count, prefix + route);
+      for (const [index, [figure, plate]] of plates.entries()) {
+        const image = plate.match(/<img\b[^>]*\bsrc="([^"]+)"[^>]*>/);
+        assert.ok(image, 'plate image');
+        const [img, src] = image;
+        assert.match(plate, /class="evidence-plate-frame"/);
+        assert.match(plate, /class="evidence-plate-title"/);
+        assert.match(plate, new RegExp(`class="evidence-plate-number">${String(index + 1).padStart(2, '0')}<`));
+        const metadata = /<span class="evidence-plate-source">[^<]+<\/span>[\s\S]*?<span class="evidence-plate-theme">[^<]+<\/span>/;
+        assert.match(plate.slice(0, plate.indexOf('<figcaption')), metadata);
+        assert.match(plate.slice(plate.indexOf('<figcaption')), metadata);
+        assert.match(plate, /class="evidence-plate-description\b[^"]*"[^>]*>\s*(?:<strong>[^<]+<\/strong>\s*)?[^<]+/);
+        assert.ok(plate.includes(`href="${src}">${originalLabel} ↗<`), src);
+        assert.match(img, /\bwidth="[1-9]\d*"[^>]*\bheight="[1-9]\d*"/);
+        assert.match(img, /\bloading="lazy"/);
+        assert.match(figure, /evidence-plate--(reference|workflow)/);
+        if (src.endsWith('landing-light.jpg')) {
+          assert.match(figure, /evidence-plate--reference/);
+          assert.match(plate, /id="local-landing-warning"/);
+          assert.match(img, /aria-describedby="local-landing-warning"/);
+          assert.ok(plate.includes(`>${localSource}<`));
+        }
+        if (img.includes('data-public-reference')) assert.match(figure, /evidence-plate--reference/);
+        if (route === '/') assert.match(figure, /evidence-plate--workflow/);
+      }
+      assert.equal([...html.matchAll(/<img\b/g)].length, count, 'all images in the gallery are plates');
+    }
+  }
+});
+
+test('image loading reserves intrinsic space and prioritizes only the home hero', async () => {
+  const pages = JSON.parse(await read('generated/site-pages.json'));
+  for (const [route, html] of Object.entries(pages)) {
+    const images = [...html.matchAll(/<img\b[^>]*>/g)].map(([img]) => img);
+    for (const img of images) {
+      assert.match(img, /\bwidth="[1-9]\d*"/, route);
+      assert.match(img, /\bheight="[1-9]\d*"/, route);
+      assert.match(img, /\bloading="lazy"/, route);
+    }
+    const home = route === '/' || route === '/zh-CN/';
+    const highPriority = images.filter(img => img.includes('fetchpriority="high"'));
+    assert.equal(highPriority.length, home ? 1 : 0, route);
+    if (home) {
+      const hero = html.slice(html.indexOf('<section class="hero '), html.indexOf('<figure class="product-figure"'));
+      assert.ok(hero.includes(highPriority[0]), route);
+      const preview = await readFile(new URL(highPriority[0].match(/src="\/([^"?]+)[^"]*"/)[1], new URL('../public/', import.meta.url)));
+      assert.ok(preview.byteLength < 250_000, `${route}: ${preview.byteLength} hero image bytes`);
+    }
+  }
+  const css = await read('public/site.css');
+  assert.match(css, /\.evidence-plate--workflow[^{}]*\{[^}]*aspect-ratio:\s*16\s*\/\s*10/);
+  assert.match(css, /\.evidence-plate--workflow[^{}]*\{[^}]*object-fit:\s*contain/);
+  assert.doesNotMatch(css, /[^{}]*\.evidence-plate[^{}]*\{[^}]*object-fit:\s*cover/);
+  assert.match(css, /\.evidence-plate-bar\s*\{[^}]*min-height:\s*36px/);
+  assert.match(css, /@media\s*\(max-width:\s*480px\)\s*\{\s*\.evidence-plate-bar[^{}]*\{[^}]*display:\s*none/);
+});
+
 test('HTML routing reuses the favicon and provides fresh strict CSP nonces', async () => {
   const source = (await read('app/[[...slug]]/route.ts')).replace(
     "'../../generated/site-pages.json'",
