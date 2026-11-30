@@ -4,7 +4,7 @@ import {costAndAvailabilityLabel, screenshotProvenance} from '../../content/proj
 import {origin, repository, sourceCommit, sourceDate, sourceRoutes} from '../../content/site-config.mjs';
 import {guideIntros} from '../../content/locales/zh-home-guides.mjs';
 import {projectIntros} from '../../content/locales/zh-project.mjs';
-import {sourceIntroductions, sourceIntroLimits} from '../../content/locales/zh-extra.mjs';
+import {sourceIntroductions, sourceIntroScopeLimit} from '../../content/locales/zh-extra.mjs';
 import {screenshotPreview} from './screenshot-previews.mjs';
 
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -198,7 +198,7 @@ export function contentPage(page) {
   const sourceFile = sourceFiles.get(page.path);
   const details = sourceFile ? {
     establishes: sourceIntroductions[sourceFile],
-    limits: sourceIntroLimits,
+    scopeLimit: sourceIntroScopeLimit,
     next: [`${repository}/blob/${sourceCommit}/${sourceFile}`, 'Read or download the original ↗'],
   } : documentIntros[page.path];
   if (details) {
@@ -215,7 +215,7 @@ export function contentPage(page) {
     }
     intro = `<dl class="document-intro">
       <div><dt>What this page establishes</dt><dd>${escapeHtml(details.establishes?.[0] ?? page.description)}</dd></div>
-      <div><dt>What this page does not establish</dt><dd>${escapeHtml(details.limits[0])}</dd></div>
+      <div><dt>What this page does not establish</dt><dd>${escapeHtml(details.scopeLimit[0])}</dd></div>
       <div><dt>Next step</dt><dd>${next}</dd></div>
     </dl>`;
   }
