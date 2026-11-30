@@ -1,6 +1,9 @@
 import MarkdownIt from 'markdown-it';
 import path from 'node:path';
 import {origin, repository, sourceCommit, sourceDate, sourceRoutes} from '../../content/site-config.mjs';
+import {guideIntros} from '../../content/locales/zh-home-guides.mjs';
+import {projectIntros} from '../../content/locales/zh-project.mjs';
+import {sourceIntroductions, sourceIntroLimits} from '../../content/locales/zh-extra.mjs';
 
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const slug = value => value.normalize('NFKC').toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/[\s_]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
@@ -132,10 +135,55 @@ export function footer() {
 
 const sidebar = `<aside class="docs-sidebar"><nav aria-label="Documentation navigation"><p>Start here</p><a href="/get-started/">Getting started</a><a href="/docs/first-submission/">First submission</a><a href="/docs/practice-and-community/">Practice and community</a><a href="/docs/contests/">Contests</a><a href="/docs/administration/">Administration</a><a href="/docs/troubleshooting/">Troubleshooting</a><p>Evaluate and operate</p><a href="/product/">Product and boundaries</a><a href="/institutions/">For institutions</a><a href="/deployment/">Deployment</a><a href="/security/">Security</a><a href="/pricing/">Costs</a><p>Source library · 中文</p><a href="/docs/source/product/">Product and domain</a><a href="/docs/source/architecture/">Architecture</a><a href="/docs/source/development/">Development</a><a href="/docs/source/operations/">Operations</a><a href="/docs/source/reference/">API and authentication</a><p>Open source</p><a href="/updates/">Updates</a><a href="/community/">Contribute</a><a href="/licensing/">License</a></nav></aside>`;
 
+const documentIntros = {...guideIntros, ...projectIntros};
+const sourceFiles = new Map(Object.entries(sourceRoutes).map(([file, route]) => [route, file]));
+
+function wrapTables(body, title) {
+  let section = title;
+  return body.replace(/<div class="table-scroll">\s*(<table\b[\s\S]*?<\/table>)\s*<\/div>/g, '$1')
+    .replace(/<(h[2-6])\b[^>]*>([\s\S]*?)<\/\1>|(<table\b[^>]*>)([\s\S]*?)<\/table>/g, (html, heading, text, table, contents) => {
+      if (heading) {
+        section = plainText(text);
+        return html;
+      }
+      const caption = contents.match(/^\s*<caption>([\s\S]*?)<\/caption>/)?.[1];
+      const label = escapeHtml(caption ? plainText(caption) : section);
+      const namedContents = caption ? contents : `<caption>${label}</caption>${contents}`;
+      return `<div class="table-frame"><div class="table-scroll" tabindex="0" role="region" aria-label="${label}">${table}${namedContents}</table></div></div>`;
+    });
+}
+
 export function contentPage(page) {
-  const toc = tableOfContents(page.body);
-  const outline = toc.map(item => `<a${page.lang ? ' data-original-label' : ''} href="#${escapeHtml(item.id)}">${escapeHtml(item.title)}</a>`).join('');
-  return `<main id="main" class="wrap document-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/docs/">Resources</a><span aria-hidden="true">/</span><span>${escapeHtml(page.label || page.title)}</span></nav><div class="docs-layout">${sidebar}<article class="document-article"><header class="document-heading"><p class="section-label">${escapeHtml(page.label || 'Project resource')}</p><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p></header><div class="prose">${page.body}</div><p class="document-end">Source-based guidance, not a production acceptance report. <a href="${repository}/issues">Suggest a correction ↗</a></p></article><aside class="page-outline"><nav aria-label="On this page"><p>On this page</p>${outline}</nav></aside></div></main>`;
+  let body = page.body;
+  let intro = `<p>${escapeHtml(page.description)}</p>`;
+  const sourceFile = sourceFiles.get(page.path);
+  const details = sourceFile ? {
+    establishes: sourceIntroductions[sourceFile],
+    limits: sourceIntroLimits,
+    next: [`${repository}/blob/${sourceCommit}/${sourceFile}`, 'Read or download the original ↗'],
+  } : documentIntros[page.path];
+  if (details) {
+    let next;
+    if (details.next) {
+      const [href, label] = details.next;
+      next = `<a class="button primary" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
+    } else {
+      body = body.replace(/<p>(<a class="button primary"[^>]*>[^<]*<\/a>)(<\/p>| · )/, (_, link, trailing) => {
+        next = link;
+        return trailing === '</p>' ? '' : '<p>';
+      });
+      if (!next) throw new Error(`Missing primary action for ${page.path}`);
+    }
+    intro = `<dl class="document-intro">
+      <div><dt>What this page establishes</dt><dd>${escapeHtml(details.establishes?.[0] ?? page.description)}</dd></div>
+      <div><dt>What this page does not establish</dt><dd>${escapeHtml(details.limits[0])}</dd></div>
+      <div><dt>Next step</dt><dd>${next}</dd></div>
+    </dl>`;
+  }
+  const links = tableOfContents(body).map(item => `<a${page.lang ? ' data-original-label' : ''} href="#${escapeHtml(item.id)}">${escapeHtml(item.title)}</a>`).join('');
+  const mobileOutline = links ? `<details class="page-outline-mobile"><summary>On this page</summary><nav aria-label="On this page">${links}</nav></details>` : '';
+  const desktopOutline = links ? `<aside class="page-outline"><nav aria-label="On this page"><p>On this page</p>${links}</nav></aside>` : '';
+  return `<main id="main" class="wrap document-main"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/docs/">Resources</a><span aria-hidden="true">/</span><span>${escapeHtml(page.label || page.title)}</span></nav><div class="docs-layout">${sidebar}<article class="document-article"><header class="document-heading"><p class="section-label">${escapeHtml(page.label || 'Project resource')}</p><h1>${escapeHtml(page.title)}</h1>${intro}</header>${mobileOutline}<div class="prose">${wrapTables(body, page.title)}</div><p class="document-end">Source-based guidance, not a production acceptance report. <a href="${repository}/issues">Suggest a correction ↗</a></p></article>${desktopOutline}</div></main>`;
 }
 
 const dialogs = `<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-heading"><h2 id="search-title">Find your next step.</h2><button class="dialog-close" type="button" aria-label="Close search">×</button></div><label class="search-label" for="site-search">Search guides, product information and source documentation</label><input id="site-search" type="search" placeholder="Try deployment, authentication or 备份" autocomplete="off"><p class="search-count" id="search-count" role="status">Search runs in your browser. Queries are not sent to an analytics service.</p><ul class="search-results" id="search-results"></ul></dialog><dialog id="privacy-dialog" aria-labelledby="privacy-title"><div class="dialog-heading"><h2 id="privacy-title">A small choice.</h2><button class="dialog-close" type="button" aria-label="Close analytics preferences">×</button></div><p>Optional analytics count promotional button clicks by day. We do not store your search terms, account, email, IP address, referrer or browsing history in these counters.</p><p>Your choice stays in this browser. Declining does not change access to the website. <a href="/privacy/">Read website privacy</a>.</p><div class="privacy-actions"><button class="button primary" id="analytics-allow" type="button">Allow aggregate click counts</button><button class="button secondary" id="analytics-decline" type="button">Keep analytics off</button></div><p id="analytics-choice" role="status"></p></dialog>`;
@@ -143,5 +191,5 @@ const dialogs = `<dialog id="search-dialog" aria-labelledby="search-title"><div 
 export function layout(page, main, extra = '') {
   const title = page.path === '/' ? 'UltiCode — Programming education. In your hands.' : `${page.title} | UltiCode`;
   const siteHeader = header(page.path);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f5f3ec"><meta name="description" content="${escapeHtml(page.description)}"><link rel="canonical" href="${origin}${page.path}"><link rel="alternate" hreflang="en" href="${origin}${page.path}"><link rel="alternate" hreflang="zh-CN" href="${origin}/zh-CN${page.path}"><link rel="alternate" hreflang="x-default" href="${origin}${page.path}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(page.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${origin}${page.path}"><meta property="og:image" content="${origin}/social-preview.jpg?v=20261024"><meta property="og:image:width" content="1585"><meta property="og:image:height" content="832"><meta name="twitter:card" content="summary_large_image"><title>${escapeHtml(title)}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/site.css?v=20261029"><script type="module" src="/app.js"></script></head><body>${siteHeader}${main}${footer()}${extra}${dialogs}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f5f3ec"><meta name="description" content="${escapeHtml(page.description)}"><link rel="canonical" href="${origin}${page.path}"><link rel="alternate" hreflang="en" href="${origin}${page.path}"><link rel="alternate" hreflang="zh-CN" href="${origin}/zh-CN${page.path}"><link rel="alternate" hreflang="x-default" href="${origin}${page.path}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(page.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${origin}${page.path}"><meta property="og:image" content="${origin}/social-preview.jpg?v=20261024"><meta property="og:image:width" content="1585"><meta property="og:image:height" content="832"><meta name="twitter:card" content="summary_large_image"><title>${escapeHtml(title)}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/site.css?v=20261130"><script type="module" src="/app.js?v=20261130"></script></head><body>${siteHeader}${main}${footer()}${extra}${dialogs}</body></html>`;
 }
