@@ -211,6 +211,7 @@ test('home hero leads with product and actions before a single three-step illust
     assert.doesNotMatch(hero, /\bproduct-figure\b/, prefix + '/');
     assert.match(hero, /class="intro-label"[\s\S]*<h1\b[\s\S]*class="hero-description"[\s\S]*data-track="hero_get_started"[\s\S]*data-track="hero_showcase"[\s\S]*<figure\b/);
     assert.equal((hero.match(/<figure\b/g) || []).length, 1);
+    // The HTML/CSS illustration replaces the hero image, so there is no image fetch to prioritize.
     assert.doesNotMatch(hero, /<img\b/);
     const steps = hero.match(/<ol\b[^>]*>([\s\S]*?)<\/ol>/)?.[1];
     assert.ok(steps);
