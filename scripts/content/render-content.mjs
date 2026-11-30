@@ -63,12 +63,71 @@ export function tableOfContents(html) {
 
 const mainNavigation = [['/product/','Product'],['/get-started/','Get started'],['/docs/','Docs'],['/updates/','Updates'],['/community/','Community'],['/institutions/','For institutions']];
 const brand = `<a class="brand" href="/" aria-label="UltiCode home"><span class="brand-mark" aria-hidden="true">u<span>c</span></span>UltiCode<span class="brand-period">.</span></a>`;
+const themeToggle = `<button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.8 8.8 0 0 1 9.5 3.5 9 9 0 1 0 20.5 14.5Z"/></svg><span id="theme-label">Dark mode</span></button>`;
+const githubLink = `<a class="github-link" data-track="github" href="${repository}">GitHub <span aria-hidden="true">↗</span></a>`;
+
+function languageLinks(current, english, chinese) {
+  return `<a data-language="en" lang="en" hreflang="en" href="${current}" aria-current="page">${english}</a><a data-language="zh-CN" lang="zh-CN" hreflang="zh-CN" href="/zh-CN${current}">${chinese}</a>`;
+}
+
 export function header(current) {
-  return `<a class="skip-link" href="#main">Skip to content</a><header class="site-header wrap">${brand}<nav aria-label="Main navigation">${mainNavigation.map(([href,title]) => `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav><div class="header-actions"><button class="search-open" type="button" data-search-open hidden aria-label="Search documentation">Search <span aria-hidden="true">⌕</span></button><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.8 8.8 0 0 1 9.5 3.5 9 9 0 1 0 20.5 14.5Z"/></svg><span id="theme-label">Dark mode</span></button><a class="github-link" data-track="github" href="${repository}">GitHub <span aria-hidden="true">↗</span></a></div></header>`;
+  const navigation = `<nav aria-label="Main navigation">${mainNavigation.map(([href,title]) => `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`;
+  return `<a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    ${brand}
+    ${navigation}
+    <div class="header-actions">
+      <button class="search-open" type="button" data-search-open hidden aria-label="Search documentation">
+        <span class="search-text">Search</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+      </button>
+      <details class="language-switch">
+        <summary aria-label="Language" title="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></summary>
+        <nav class="language-menu" aria-label="Language">${languageLinks(current, 'English', '简体中文')}</nav>
+      </details>
+      <details class="mobile-menu">
+        <summary>Menu</summary>
+        <div class="mobile-menu-panel">
+          ${navigation}
+          <nav class="mobile-languages" aria-label="Language">${languageLinks(current, 'EN', '中文')}</nav>
+          ${themeToggle}
+          ${githubLink}
+        </div>
+      </details>
+    </div>
+  </header>`;
 }
 
 export function footer() {
-  return `<footer class="site-footer wrap"><div>${brand}<p>Open source. Thoughtfully considered.</p><p class="footer-source">Public source snapshot<br><a href="${repository}/tree/${sourceCommit}">${sourceDate} · ${sourceCommit.slice(0,7)} ↗</a></p></div><nav aria-label="Project resources"><a href="/get-started/">Get started</a><a href="/docs/">Documentation</a><a href="/showcase/">Interface showcase</a><a href="/verification/">Local verification</a><a href="/updates/">Versions and updates</a><a href="/community/">Community and contribution</a></nav><nav aria-label="Institutional resources"><a href="/institutions/">Institutional evaluation</a><a href="/deployment/">Deployment</a><a href="/security/">Security</a><a href="/pricing/">Costs and availability</a><a href="/licensing/">MIT license and content rights</a><a href="/contact/">Contact the project</a><a href="/privacy/">Website privacy</a><button class="text-link" type="button" data-privacy-open hidden>Analytics preferences</button></nav></footer>`;
+  return `<footer class="site-footer wrap">
+    <div class="footer-links">
+      <nav aria-labelledby="footer-project">
+        <p id="footer-project">Project resources</p>
+        <a href="/get-started/">Get started</a>
+        <a href="/docs/">Documentation</a>
+        <a href="/showcase/">Interface showcase</a>
+        <a href="/verification/">Local verification</a>
+        <a href="/updates/">Versions and updates</a>
+        <a href="/community/">Community and contribution</a>
+      </nav>
+      <nav aria-labelledby="footer-institutions">
+        <p id="footer-institutions">Institutional resources</p>
+        <a href="/institutions/">Institutional evaluation</a>
+        <a href="/deployment/">Deployment</a>
+        <a href="/pricing/">Costs and availability</a>
+        <a href="/contact/">Contact the project</a>
+      </nav>
+      <nav aria-labelledby="footer-policy">
+        <p id="footer-policy">Policy resources</p>
+        <a href="/security/">Security</a>
+        <a href="/privacy/">Website privacy</a>
+      </nav>
+    </div>
+    <div class="footer-colophon">
+      <a href="/licensing/">MIT license and content rights</a>
+      <a href="${repository}/tree/${sourceCommit}"><span>Public source snapshot <span aria-hidden="true">·</span> <span>${sourceDate}</span> <span aria-hidden="true">·</span> <span>${sourceCommit.slice(0,7)}</span> <span aria-hidden="true">↗</span></span></a>
+      <button class="text-link" type="button" data-privacy-open hidden>Analytics preferences</button>
+    </div>
+  </footer>`;
 }
 
 const sidebar = `<aside class="docs-sidebar"><nav aria-label="Documentation navigation"><p>Start here</p><a href="/get-started/">Getting started</a><a href="/docs/first-submission/">First submission</a><a href="/docs/practice-and-community/">Practice and community</a><a href="/docs/contests/">Contests</a><a href="/docs/administration/">Administration</a><a href="/docs/troubleshooting/">Troubleshooting</a><p>Evaluate and operate</p><a href="/product/">Product and boundaries</a><a href="/institutions/">For institutions</a><a href="/deployment/">Deployment</a><a href="/security/">Security</a><a href="/pricing/">Costs</a><p>Source library · 中文</p><a href="/docs/source/product/">Product and domain</a><a href="/docs/source/architecture/">Architecture</a><a href="/docs/source/development/">Development</a><a href="/docs/source/operations/">Operations</a><a href="/docs/source/reference/">API and authentication</a><p>Open source</p><a href="/updates/">Updates</a><a href="/community/">Contribute</a><a href="/licensing/">License</a></nav></aside>`;
@@ -83,7 +142,6 @@ const dialogs = `<dialog id="search-dialog" aria-labelledby="search-title"><div 
 
 export function layout(page, main, extra = '') {
   const title = page.path === '/' ? 'UltiCode — Programming education. In your hands.' : `${page.title} | UltiCode`;
-  const languages = `<details class="language-switch"><summary aria-label="Language" title="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></summary><nav class="language-menu" aria-label="Language"><a data-language="en" lang="en" hreflang="en" href="${page.path}" aria-current="page">English</a><a data-language="zh-CN" lang="zh-CN" hreflang="zh-CN" href="/zh-CN${page.path}">简体中文</a></nav></details>`;
-  const siteHeader = header(page.path).replace('<div class="header-actions">', `<div class="header-actions">${languages}`);
+  const siteHeader = header(page.path);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f5f3ec"><meta name="description" content="${escapeHtml(page.description)}"><link rel="canonical" href="${origin}${page.path}"><link rel="alternate" hreflang="en" href="${origin}${page.path}"><link rel="alternate" hreflang="zh-CN" href="${origin}/zh-CN${page.path}"><link rel="alternate" hreflang="x-default" href="${origin}${page.path}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(page.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${origin}${page.path}"><meta property="og:image" content="${origin}/social-preview.jpg?v=20261024"><meta property="og:image:width" content="1585"><meta property="og:image:height" content="832"><meta name="twitter:card" content="summary_large_image"><title>${escapeHtml(title)}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/site.css?v=20261029"><script type="module" src="/app.js"></script></head><body>${siteHeader}${main}${footer()}${extra}${dialogs}</body></html>`;
 }
