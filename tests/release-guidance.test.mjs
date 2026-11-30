@@ -108,6 +108,7 @@ test('image loading reserves intrinsic space and prioritizes only the home hero'
   assert.doesNotMatch(css, /[^{}]*\.evidence-plate[^{}]*\{[^}]*object-fit:\s*cover/);
   assert.match(css, /\.evidence-plate-bar\s*\{[^}]*min-height:\s*36px/);
   assert.match(css, /@media\s*\(max-width:\s*480px\)\s*\{\s*\.evidence-plate-bar[^{}]*\{[^}]*display:\s*none/);
+  assert.match(css, /\.site-header :is\(\.search-open, \.theme-toggle\)\[hidden\]\s*\{[^}]*display:\s*inline-flex\s*!important[^}]*visibility:\s*hidden/);
 });
 
 test('HTML routing reuses the favicon and provides fresh strict CSP nonces', async () => {

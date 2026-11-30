@@ -63,6 +63,11 @@
   font-size: 12px;
   line-height: var(--meta-line);
 }
+/* Reserve space before the enhancement script enables these controls. */
+.site-header :is(.search-open, .theme-toggle)[hidden] {
+  display: inline-flex !important;
+  visibility: hidden;
+}
 .search-open:hover, .theme-toggle:hover, .github-link:hover,
 .site-header details[open] > summary, .site-header summary:hover {
   background: var(--wash);
