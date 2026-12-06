@@ -34,17 +34,23 @@
   --band-ink: light-dark(#F5F3EC, #F2EEE3);
   --band-accent: #E3B3B2;
 
-  --serif: 'Iowan Old Style','Palatino Linotype',Palatino,Charter,Georgia,'Liberation Serif','Noto Serif',serif;
-  --sans: ui-sans-serif,-apple-system,'Segoe UI','Helvetica Neue',Arial,'Noto Sans',sans-serif;
   --mono: ui-monospace,'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;
   --gutter: clamp(20px, 5vw, 64px);
+}
+
+:root, [data-original-source][lang|="en"] {
+  --serif: 'Iowan Old Style','Palatino Linotype',Palatino,Charter,Georgia,'Liberation Serif','Noto Serif',serif;
+  --sans: ui-sans-serif,-apple-system,'Segoe UI','Helvetica Neue',Arial,'Noto Sans',sans-serif;
   --body-line: 1.7;
+  --body-tracking: .005em;
   --lead-size: 20px;
   --lead-line: 1.6;
   --table-line: 1.6;
   --meta-line: 1.5;
   --plate-meta-line: 1.4;
   --measure: 68ch;
+  --paragraph-gap: 1.1em;
+  font-synthesis: initial;
 }
 
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -60,18 +66,24 @@
   border-top: 1px solid var(--rule-strong);
 }
 
-html[lang="zh-CN"] {
+html[lang="zh-CN"], [data-original-source][lang|="zh"] {
   --serif: 'Noto Serif CJK SC','Source Han Serif SC','Songti SC',STSong,SimSun,'Noto Serif CJK HK',serif;
   --sans: 'Noto Sans CJK SC','Source Han Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
   --body-line: 1.85;
+  --body-tracking: 0;
   --lead-size: 19px;
   --lead-line: 1.8;
   --table-line: 1.7;
   --meta-line: 1.6;
   --plate-meta-line: 1.5;
   --measure: 34em;
+  --paragraph-gap: .8em;
   font-synthesis: weight;
 }
+
+[data-original-source][lang] { font-family: var(--sans); line-height: var(--body-line); }
+body, [data-original-source][lang] { letter-spacing: var(--body-tracking); }
+pre, code, kbd, samp { letter-spacing: normal; }
 
 h1, h2, h3 { font-family: var(--serif); }
 h1, h2 { font-weight: 400; }
@@ -80,12 +92,12 @@ h2 { font-size: clamp(30px, 3.2vw, 44px); line-height: 1.12; letter-spacing: -0.
 h3 { font-size: 20px; line-height: 1.3; font-weight: 600; }
 em { color: var(--accent); }
 
-html[lang="zh-CN"] h1 { font-size: clamp(38px, 4.6vw, 56px); line-height: 1.28; letter-spacing: 0; }
-:where(html[lang="zh-CN"]) h2 { font-size: clamp(26px, 2.8vw, 38px); line-height: 1.35; letter-spacing: 0; }
-html[lang="zh-CN"] h3 { line-height: 1.45; }
-html[lang="zh-CN"] em { font-style: normal; font-weight: 600; }
-html[lang="zh-CN"] .hero h1 { text-wrap: balance; }
-html[lang="zh-CN"] .hero h1 br { display: none; }
+h1:lang(zh) { font-size: clamp(38px, 4.6vw, 56px); line-height: 1.28; letter-spacing: 0; }
+h2:where(:lang(zh)) { font-size: clamp(26px, 2.8vw, 38px); line-height: 1.35; letter-spacing: 0; }
+h3:lang(zh) { line-height: 1.45; }
+em:lang(zh) { font-style: normal; font-weight: 600; }
+.hero h1:lang(zh) { text-wrap: balance; }
+.hero h1:lang(zh) br { display: none; }
 
 .wrap { width: min(1280px, calc(100% - 2 * var(--gutter))); margin-inline: auto; }
 .section-space { padding-block: 96px; }
@@ -105,7 +117,7 @@ html[lang="zh-CN"] .hero h1 br { display: none; }
 }
 @media (max-width: 359px) {
   .hero h1 { font-size: 44px; }
-  html[lang="zh-CN"] .hero h1 { font-size: 36px; }
+  .hero h1:lang(zh) { font-size: 36px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   a, button, summary { transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out; }

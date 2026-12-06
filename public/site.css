@@ -267,7 +267,7 @@
 .prose section:first-child>h2:first-child{margin-top:0}
 .prose h3{margin:32px 0 12px}
 .prose h4{font-size:14px;line-height:1.6;margin:0 0 10px;font-weight:600}
-.prose p{margin:16px 0}
+.prose p{margin:var(--paragraph-gap) 0}
 .prose p:first-child{margin-top:0}
 .prose strong{font-weight:600;color:var(--ink)}
 .prose a:not(.button){text-decoration:underline;text-underline-offset:4px;color:var(--accent)}
