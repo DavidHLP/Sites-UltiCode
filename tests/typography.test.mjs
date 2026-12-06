@@ -8,7 +8,7 @@ const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8
 const siteCss = readFileSync(new URL('../public/site.css', import.meta.url), 'utf8');
 
 function localeTokens(language) {
-  const body = css.match(new RegExp(`\\[data-original-source\\]\\[lang\\|="${language}"\\]\\s*\\{([^}]+)\\}`))?.[1];
+  const body = css.match(new RegExp(`\\[lang\\|="${language}"\\]\\s*\\{([^}]+)\\}`))?.[1];
   assert.ok(body, `Missing ${language} typography tokens`);
   return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)]
     .map(([, name, value]) => [name, value]));
@@ -26,6 +26,7 @@ test('original sources use the font stack and spacing of their own language', ()
   assert.equal(zh['--paragraph-gap'], '.8em');
   assert.match(css, /\[data-original-source\]\[lang\]\s*\{\s*font-family:\s*var\(--sans\);\s*line-height:\s*var\(--body-line\)/);
   assert.match(siteCss, /\.prose p\s*\{\s*margin:\s*var\(--paragraph-gap\) 0/);
+  assert.match(siteCss, /\.prose li p\s*\{\s*margin:\s*calc\(var\(--paragraph-gap\) \/ 2\) 0/);
 });
 
 test('headings preserve the bilingual design scale and code keeps neutral tracking', () => {
@@ -34,6 +35,7 @@ test('headings preserve the bilingual design scale and code keeps neutral tracki
   assert.match(css, /@media \(max-width: 359px\)\s*\{\s*\.hero h1\s*\{\s*font-size:\s*44px;\s*\}\s*\.hero h1:lang\(zh\)\s*\{\s*font-size:\s*36px/);
   assert.match(css, /em:lang\(zh\)\s*\{\s*font-style:\s*normal/);
   assert.match(css, /pre, code, kbd, samp\s*\{\s*letter-spacing:\s*normal/);
+  assert.match(siteCss, /\.demo-step h2\s*\{[^}]*letter-spacing:\s*0;/);
 });
 
 test('both editions load the shared stylesheet and retain original-source language boundaries', () => {

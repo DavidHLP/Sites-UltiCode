@@ -232,11 +232,21 @@ test('plate numbers and metadata use the locked typographic weights', async () =
 
 test('document prose and intros use the measure defined for each language', async () => {
   const [styles, site] = await Promise.all([read('public/styles.css'), read('public/site.css')]);
-  assert.match(styles, /:root,\s*\[data-original-source\]\[lang\|="en"\]\s*\{[^}]*--measure:\s*68ch/);
-  assert.match(styles, /html\[lang="zh-CN"\],\s*\[data-original-source\]\[lang\|="zh"\]\s*\{[^}]*--measure:\s*34em/);
-  assert.match(site, /\n\.prose\s*\{[^}]*max-width:\s*var\(--measure\)/);
+  assert.match(styles, /\[lang\|="en"\]\s*\{[^}]*--measure:\s*68ch/);
+  assert.match(styles, /\[lang\|="zh"\]\s*\{[^}]*--measure:\s*34em/);
+  assert.match(site, /\n\.prose:not\(\.source-prose\),\s*\.source-prose > \*\s*\{[^}]*max-width:\s*var\(--measure\)/);
   assert.match(site, /\n\.document-intro\s*\{[^}]*max-width:\s*var\(--measure\)/);
   assert.match(site, /\n\.document-heading\s*>\s*p:last-child\s*\{[^}]*max-width:\s*var\(--measure\)/);
+});
+
+test('source documents leave room for the original language measure and label the Chinese title', async () => {
+  const pages = JSON.parse(await read('generated/site-pages.json'));
+  const chineseSource = pages['/docs/source/overview/'];
+  assert.match(chineseSource, /<h1 lang="zh-CN">文档入口<\/h1>/);
+  assert.match(chineseSource, /<div class="prose source-prose">[\s\S]*?<section data-original-source lang="zh-CN">/);
+  const englishSource = pages['/zh-CN/docs/source/readme-en/'];
+  assert.match(englishSource, /<h1>UltiCode 仓库概览（英文原文）<\/h1>/);
+  assert.match(englishSource, /<div class="prose source-prose">[\s\S]*?<section data-original-source lang="en">/);
 });
 
 test('image loading reserves intrinsic space and defers plates below the home illustration', async () => {

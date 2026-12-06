@@ -262,7 +262,7 @@
 .document-intro>div{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);align-items:baseline;gap:2px 12px}
 .document-intro dt{font-size:.875rem;font-weight:600;color:var(--ink-2)}
 .document-intro dd{margin:0}
-.prose{max-width:var(--measure)}
+.prose:not(.source-prose),.source-prose > *{max-width:var(--measure)}
 .prose h2{margin:48px 0 16px;scroll-margin-top:32px}
 .prose section:first-child>h2:first-child{margin-top:0}
 .prose h3{margin:32px 0 12px}
@@ -273,7 +273,7 @@
 .prose a:not(.button){text-decoration:underline;text-underline-offset:4px;color:var(--accent)}
 .prose ul,.prose ol{padding-left:22px;margin:20px 0}
 .prose li{margin-block:12px;padding-left:4px}
-.prose li p{margin:7px 0}
+.prose li p{margin:calc(var(--paragraph-gap) / 2) 0}
 .prose li a{color:var(--ink)}
 .prose .button{margin-block:7px}
 .prose .text-link{font-size:.875rem}
@@ -486,6 +486,7 @@
   margin-bottom: 4px;
   color: var(--plate-ink);
   font: 600 1em/var(--plate-meta-line) var(--sans);
+  letter-spacing: 0;
 }
 .demo-step .sample-data {
   flex-wrap: wrap;

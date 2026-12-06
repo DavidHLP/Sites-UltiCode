@@ -38,7 +38,7 @@
   --gutter: clamp(20px, 5vw, 64px);
 }
 
-:root, [data-original-source][lang|="en"] {
+:root, [lang|="en"] {
   --serif: 'Iowan Old Style','Palatino Linotype',Palatino,Charter,Georgia,'Liberation Serif','Noto Serif',serif;
   --sans: ui-sans-serif,-apple-system,'Segoe UI','Helvetica Neue',Arial,'Noto Sans',sans-serif;
   --body-line: 1.7;
@@ -66,7 +66,7 @@
   border-top: 1px solid var(--rule-strong);
 }
 
-html[lang="zh-CN"], [data-original-source][lang|="zh"] {
+[lang|="zh"] {
   --serif: 'Noto Serif CJK SC','Source Han Serif SC','Songti SC',STSong,SimSun,'Noto Serif CJK HK',serif;
   --sans: 'Noto Sans CJK SC','Source Han Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
   --body-line: 1.85;
@@ -89,7 +89,7 @@ h1, h2, h3 { font-family: var(--serif); }
 h1, h2 { font-weight: 400; }
 h1 { font-size: clamp(48px, 5.2vw, 68px); line-height: 1.06; letter-spacing: -0.035em; }
 h2 { font-size: clamp(30px, 3.2vw, 44px); line-height: 1.12; letter-spacing: -0.03em; }
-h3 { font-size: 20px; line-height: 1.3; font-weight: 600; }
+h3 { font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: 0; }
 em { color: var(--accent); }
 
 h1:lang(zh) { font-size: clamp(38px, 4.6vw, 56px); line-height: 1.28; letter-spacing: 0; }
