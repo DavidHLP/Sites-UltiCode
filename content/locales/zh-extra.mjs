@@ -3,7 +3,25 @@ import { sourceDate, sourceCommit } from '../site-config.mjs';
 
 const date = new Date(upstream.sourceDate).toLocaleDateString('zh-CN', { timeZone:'UTC', year:'numeric', month:'long', day:'numeric' });
 
+export const sourceIntroScopeLimit = [
+  'The snapshot does not verify other revisions or any specific deployment.',
+  '该快照未验证其他版本或任何具体部署。',
+];
+
+export const sourceIntroductions = {
+  'docs/index.md': ['The pinned documentation map lists the core guides and their reading order.', '固定版本的文档地图列出核心指南及其阅读顺序。'],
+  'docs/PRODUCT.md': ['The pinned product guide describes user roles, domain objects and feature boundaries.', '固定版本的产品指南说明用户角色、领域对象和功能边界。'],
+  'docs/ARCHITECTURE.md': ['The pinned architecture guide describes runtime topology and service and data ownership.', '固定版本的架构指南说明运行拓扑，以及服务和数据的归属。'],
+  'docs/DEVELOPMENT.md': ['The pinned development guide documents local setup, testing and contribution rules.', '固定版本的开发指南记录本地环境搭建、测试和贡献规则。'],
+  'docs/OPERATIONS.md': ['The pinned operations guide documents deployment, health checks, migrations and recovery.', '固定版本的运维指南记录部署、健康检查、迁移和恢复方法。'],
+  'docs/REFERENCE.md': ['The pinned reference describes public APIs, authentication and internal contracts.', '固定版本的参考文档说明公开 API、认证流程与内部契约。'],
+  'README.md': ['The pinned English README introduces core features, the technology stack and the repository.', '固定版本的英文 README 介绍核心功能、技术栈和仓库。'],
+  'README.zh-CN.md': ['The pinned Chinese README introduces core features, the technology stack and the repository.', '固定版本的中文 README 介绍核心功能、技术栈和仓库。'],
+};
+
 export default {
+  ...Object.fromEntries(Object.values(sourceIntroductions)),
+  [sourceIntroScopeLimit[0]]: sourceIntroScopeLimit[1],
   'Agent workspace · local development': 'Agent 工作区 · 本地开发环境',
   'This experimental workspace requires administrator enablement and model configuration. The first screenshot shows an earlier Sandbox Error and a later Accepted result after the local sandbox configuration was corrected. The Agent screenshots include an earlier error analysis and a later Accepted result analysis, both based on submission metadata; the submission source was not sent. The Accepted analysis screenshot also shows a collapsed earlier attempt that did not complete. Model responses can be wrong, and the suggested checks have not been verified.': '此实验性工作区需要管理员启用并配置模型。第一张截图展示本地沙箱配置修复前的 Sandbox Error 和修复后的 Accepted 结果。Agent 截图分别展示此前错误的分析和之后 Accepted 结果的分析，均基于提交元数据；提交源码未发送。Accepted 分析截图中还折叠显示了此前未完成的分析。模型回答可能出错，截图中的排查建议尚未验证。',
   'Review an Accepted result': '查看通过结果分析',

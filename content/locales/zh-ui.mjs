@@ -1,4 +1,7 @@
 export default {
+  'What this page establishes': '本页确立',
+  'What this page does not establish': '本页不确立',
+  'Next step': '下一步',
   'Copy your unsent draft before switching languages; session storage is unavailable.': '浏览器会话存储不可用，请先复制未发送的草稿，再切换语言。',
   'Light mode': '浅色模式',
   'Dark mode': '深色模式',

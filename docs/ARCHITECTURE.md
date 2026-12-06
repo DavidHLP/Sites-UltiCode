@@ -7,11 +7,11 @@ This document describes the website repository, `Sites-UltiCode/`. The applicati
 ```text
 content/site-config.mjs + content/upstream.json
                     ↓
-authored pages + translations + imported documents
+authored pages + bilingual intro pairs and translations + imported documents
                     ↓
 scripts/content/build-content.mjs
-    ├── render-content.mjs: Markdown, links, document layout
-    └── i18n.mjs: Chinese HTML and localized URLs
+    ├── render-content.mjs: Markdown, links, document layout and English intro rendering
+    └── i18n.mjs: Chinese localization of generated HTML and URLs
                     ↓
 generated/site-pages.json + generated public resources
                     ↓
@@ -22,6 +22,8 @@ public/app.js → app/api/contact/route.ts → identity + lib/site-api.mjs → D
 ```
 
 Content modules depend on `content/site-config.mjs` for the canonical origin, source metadata and source-route mapping. They do not import the renderer. The configuration reads the revision and date from `content/upstream.json`; it does not contact GitHub during a build. The public snapshot updater is a separate, explicit command.
+
+The renderer reads authored English intros from bilingual pairs in the locale modules and shared labels from the page content modules. The locale modules also supply the English-to-Chinese message maps that the builder applies with `i18n.mjs`.
 
 The builder assembles authored pages and imported Markdown, adds contact and privacy content, then emits English and Chinese routes, search indexes, metadata and review downloads. It rejects duplicate routes and missing authored translations. The catch-all handler reads the generated route map, normalizes trailing slashes, selects the localized 404 page and sets security headers. Page navigation consumes generated HTML; React hydration is not needed for it.
 

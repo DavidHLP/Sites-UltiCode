@@ -1,7 +1,22 @@
 import { repository, websiteRepository, sourceCommit } from './site-config.mjs';
+import { institutionalDecisionSummary, institutionalReviewDownloads } from './evaluation.mjs';
+import upstream from './upstream.json' with { type: 'json' };
 
 const snapshot = `${repository}/blob/${sourceCommit}`;
 const sourceNote = (files) => `<p class="source-note">Based on the public source snapshot, not a production deployment assessment. ${files.map(([name, path]) => `<a href="${snapshot}/${path}">${name}</a>`).join(' · ')}.</p>`;
+
+export const costAndAvailabilityLabel = 'Cost and availability';
+
+export function screenshotProvenance(filename) {
+  const reference = upstream.screenshots.some(shot => shot.filename === filename);
+  const landing = filename === 'landing-light.jpg';
+  return {
+    source: reference ? 'Public repository' : 'Local development',
+    theme: landing || filename.endsWith('-light.png') ? 'Light appearance' : 'Dark appearance',
+    commit: reference ? upstream.screenshotSourceCommit.slice(0, 7) : null,
+    date: landing ? '2026-10-29' : null,
+  };
+}
 
 export const projectPages = [
   {
@@ -83,16 +98,18 @@ export const projectPages = [
     title: 'Evaluate UltiCode with your institution’s requirements',
     description: 'A practical procurement checklist and pilot sequence for identity, student data, deployment, availability and support.',
     label: 'For institutions',
+    decisionSummary: institutionalDecisionSummary,
     body: `
       <section aria-labelledby="institution-answers"><h2 id="institution-answers">The questions to settle first</h2>
-        <p>A useful pilot leaves IT, instructors and procurement with the same understanding of what can run, who operates it and which requirements still need work.</p>
-        <div class="table-scroll"><table><thead><tr><th scope="col">Question</th><th scope="col">What the public project establishes</th><th scope="col">Your adoption decision</th></tr></thead><tbody>
-          <tr><th scope="row">Who controls identity?</th><td>The platform has account, session, OAuth and authorization boundaries.</td><td>Validate required identity-provider integration, provisioning, role assignment and offboarding. Do not infer SAML or SCIM compatibility.</td></tr>
-          <tr><th scope="row">Where does data go?</th><td>A self-hosted deployment uses databases, object storage, queues and derived search indexes. Optional Agent workflows have separate state and model-provider boundaries.</td><td>Choose hosting location, data classification, retention, access controls, subprocessors and any rules for external model use.</td></tr>
-          <tr><th scope="row">Who is responsible for uptime?</th><td>The repository documents health checks, deployment and recovery procedures. It does not establish an operational service-level agreement.</td><td>Assign monitoring, incident response, maintenance windows and measured recovery objectives.</td></tr>
-          <tr><th scope="row">How is submitted code isolated?</th><td>Judging runs in a sandbox. Production configuration requires an operator-owned remote or rootless Docker endpoint with TLS.</td><td>Review the threat model, network policy, runtime limits, host isolation and patching with your security team.</td></tr>
-          <tr><th scope="row">What support is included?</th><td>Public Issues and pull requests provide project participation channels.</td><td>Assign an internal support owner. No response-time commitment or paid support agreement is offered by this website.</td></tr>
-          <tr><th scope="row">What may we use and modify?</th><td>The repository is distributed under MIT.</td><td>Review third-party dependencies and the rights for any imported problem, test case, editorial or student content.</td></tr>
+        <p>A useful pilot leaves IT, instructors and procurement with the same understanding of what can run, who operates it and which requirements still need work. ${institutionalReviewDownloads}</p>
+        <div class="table-scroll"><table class="institution-matrix" role="table"><caption>Institutional evaluation questions</caption>
+          <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Question</th><th role="columnheader" scope="col">Public evidence</th><th role="columnheader" scope="col">To verify</th></tr></thead><tbody role="rowgroup">
+          <tr role="row"><th role="rowheader" scope="row" data-label="问题" data-label-en="Question">Who controls identity?</th><td role="cell" data-label="公开依据" data-label-en="Public evidence">The platform has account, session, OAuth and authorization boundaries.</td><td role="cell" data-label="待验证" data-label-en="To verify">Validate required identity-provider integration, provisioning, role assignment and offboarding. Do not infer SAML or SCIM compatibility.</td></tr>
+          <tr role="row"><th role="rowheader" scope="row" data-label="问题" data-label-en="Question">Where does data go?</th><td role="cell" data-label="公开依据" data-label-en="Public evidence">A self-hosted deployment uses databases, object storage, queues and derived search indexes. Optional Agent workflows have separate state and model-provider boundaries.</td><td role="cell" data-label="待验证" data-label-en="To verify">Choose hosting location, data classification, retention, access controls, subprocessors and any rules for external model use.</td></tr>
+          <tr role="row"><th role="rowheader" scope="row" data-label="问题" data-label-en="Question">Who is responsible for uptime?</th><td role="cell" data-label="公开依据" data-label-en="Public evidence">The repository documents health checks, deployment and recovery procedures. It does not establish an operational service-level agreement.</td><td role="cell" data-label="待验证" data-label-en="To verify">Assign monitoring, incident response, maintenance windows and measured recovery objectives.</td></tr>
+          <tr role="row"><th role="rowheader" scope="row" data-label="问题" data-label-en="Question">How is submitted code isolated?</th><td role="cell" data-label="公开依据" data-label-en="Public evidence">Judging runs in a sandbox. Production configuration requires an operator-owned remote or rootless Docker endpoint with TLS.</td><td role="cell" data-label="待验证" data-label-en="To verify">Review the threat model, network policy, runtime limits, host isolation and patching with your security team.</td></tr>
+          <tr role="row"><th role="rowheader" scope="row" data-label="问题" data-label-en="Question">What support is included?</th><td role="cell" data-label="公开依据" data-label-en="Public evidence">Public Issues and pull requests provide project participation channels.</td><td role="cell" data-label="待验证" data-label-en="To verify">Assign an internal support owner. No response-time commitment or paid support agreement is offered by this website.</td></tr>
+          <tr role="row"><th role="rowheader" scope="row" data-label="问题" data-label-en="Question">What may we use and modify?</th><td role="cell" data-label="公开依据" data-label-en="Public evidence">The repository is distributed under MIT.</td><td role="cell" data-label="待验证" data-label-en="To verify">Review third-party dependencies and the rights for any imported problem, test case, editorial or student content.</td></tr>
         </tbody></table></div>
       </section>
       <section aria-labelledby="pilot-sequence"><h2 id="pilot-sequence">A pilot with an exit decision</h2>
@@ -105,9 +122,9 @@ export const projectPages = [
         <p>Dates, cohort size and success thresholds belong to the institution’s pilot plan. No sample institution, adoption count or performance result is presented as a real case study.</p>
       </section>
       <section aria-labelledby="pilot-materials"><h2 id="pilot-materials">Bring the right material to the review</h2>
-        <ul class="link-list"><li><a href="/security/">Security controls and their limits</a></li><li><a href="/deployment/">Deployment and operating responsibilities</a></li><li><a href="/licensing/">License and content rights</a></li><li><a href="/pricing/">Infrastructure and support costs to plan for</a></li></ul>
+        <ul class="link-list"><li><a href="/security/">Security controls and their limits</a></li><li><a href="/deployment/">Deployment and operating responsibilities</a></li><li><a href="/licensing/">License and content rights</a></li><li><a href="/pricing/">${costAndAvailabilityLabel}</a></li></ul>
         <p><a class="button primary" href="/contact/">Start a pilot conversation</a></p>
-        <p class="source-note">Choose a signed-in website enquiry or a public GitHub draft. It is not a booking, service agreement or guaranteed project response. <a href="/evaluation/">Read the self-hosted evaluation protocol</a>, download the <a href="/resources/institutional-review-pack.md" download>technical review pack</a> and review <a href="/support/">support and follow-up</a>.</p>
+        <p class="source-note">Choose a signed-in website enquiry or a public GitHub draft. It is not a booking, service agreement or guaranteed project response. <a href="/evaluation/">Read the self-hosted evaluation protocol</a> · <a href="/support/">Support and follow-up</a></p>
       </section>
       ${sourceNote([['Product source', 'docs/PRODUCT.md'], ['Operations source', 'docs/OPERATIONS.md'], ['Authentication reference', 'docs/REFERENCE.md']])}
     `,
@@ -283,21 +300,20 @@ SOFTWARE.</pre>
     path: '/pricing/',
     title: 'Plan the cost of self-hosting',
     description: 'UltiCode source is MIT licensed. Understand the infrastructure, staff, security and optional model costs of operating it.',
-    label: 'Cost and availability',
+    label: costAndAvailabilityLabel,
     body: `
-      <section aria-labelledby="pricing-source"><h2 id="pricing-source">Source code is available under MIT</h2>
-        <p>You can obtain UltiCode’s public source without purchasing a software subscription from this website. Usage and distribution remain subject to the <a href="/licensing/">MIT License</a> and any applicable third-party or content terms.</p>
-        <p>This website does not offer a managed hosting plan, paid support tier, service-level agreement or procurement contract. No price, discount, free-service allowance or commercial commitment is implied.</p>
-        <p><a class="button primary" href="${repository}">Get the source on GitHub</a></p>
-      </section>
       <section aria-labelledby="pricing-budget"><h2 id="pricing-budget">Budget for the service you will operate</h2>
-        <div class="table-scroll"><table><thead><tr><th scope="col">Cost area</th><th scope="col">What to include in your estimate</th></tr></thead><tbody>
-          <tr><th scope="row">Infrastructure</th><td>Application services, isolated judging capacity, databases, object storage, queues, search, networking, backups and monitoring.</td></tr>
-          <tr><th scope="row">Operations</th><td>Deployment, upgrades, certificate and secret rotation, recovery rehearsals, incident response and ongoing support.</td></tr>
-          <tr><th scope="row">Institutional review</th><td>Security, privacy, accessibility, content licensing, identity integration and any required local changes.</td></tr>
-          <tr><th scope="row">Optional model services</th><td>Only if enabled: provider charges, per-run limits, budget controls and review of external data processing.</td></tr>
-        </tbody></table></div>
-        <p>Estimate from your expected workload and measured pilot results. The project does not publish a verified per-student price, concurrency allowance or minimum production hardware size here.</p>
+        <ul>
+          <li><strong>Infrastructure</strong> · <span>Application services, isolated judging capacity, databases, object storage, queues, search, networking, backups and monitoring.</span></li>
+          <li><strong>Operations</strong> · <span>Deployment, upgrades, certificate and secret rotation, recovery rehearsals, incident response and ongoing support.</span></li>
+          <li><strong>Institutional review</strong> · <span>Security, privacy, accessibility, content licensing, identity integration and any required local changes.</span></li>
+          <li><strong>Optional model services</strong> · <span>Provider charges, per-run limits, budget controls and review of external data processing if enabled.</span></li>
+        </ul>
+        <p>Estimate from your expected workload and measured pilot results.</p>
+      </section>
+      <section aria-labelledby="pricing-source"><h2 id="pricing-source">Source code is available under MIT</h2>
+        <p>This site does not list prices, sell hosting, or offer an SLA. <a href="${repository}">Get the source on GitHub</a></p>
+        <p>You can obtain UltiCode’s public source without purchasing a software subscription from this website. Usage and distribution remain subject to the <a href="/licensing/">MIT License</a> and any applicable third-party or content terms.</p>
         <p><a class="text-link" href="/institutions/">Plan a bounded pilot</a> · <a class="text-link" href="/deployment/">Review operating responsibilities</a></p>
       </section>
       ${sourceNote([['MIT License', 'LICENSE'], ['Product boundary', 'docs/PRODUCT.md'], ['Operations source', 'docs/OPERATIONS.md']])}

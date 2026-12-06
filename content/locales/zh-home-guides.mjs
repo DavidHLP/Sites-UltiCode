@@ -1,4 +1,35 @@
+export const guideIntros = {
+  '/docs/': {
+    scopeLimit: ['The guides describe a pinned source revision and do not verify your installation.', '指南以固定版本的源码为准，未核验你的安装环境。'],
+    next: ['/get-started/', 'Get started'],
+  },
+  '/get-started/': {
+    scopeLimit: ['These steps do not establish production readiness or capacity.', '这些步骤无法确认生产就绪状态或服务容量。'],
+  },
+  '/docs/first-submission/': {
+    scopeLimit: ['An ordinary practice submission does not establish contest eligibility or rules.', '普通练习提交无法确认比赛资格或规则。'],
+    next: ['/docs/troubleshooting/', 'Get help with a failed journey'],
+  },
+  '/docs/practice-and-community/': {
+    scopeLimit: ['Content access and publishing permissions depend on your installation and account.', '内容访问和发布权限取决于你的安装环境与账户。'],
+    next: ['/docs/first-submission/', 'Walk through a first submission'],
+  },
+  '/docs/contests/': {
+    scopeLimit: ['Eligibility, available actions and standings depend on the event and your account.', '参赛资格、可用操作和排名取决于赛事及你的账户。'],
+    next: ['#browse', 'Find the event and read its rules'],
+  },
+  '/docs/administration/': {
+    scopeLimit: ['The guide does not verify your permissions policy, moderation process or recovery plan.', '本指南未核验你的权限策略、内容审核流程或恢复计划。'],
+    next: ['/deployment/', 'Deployment and operating responsibilities'],
+  },
+  '/docs/troubleshooting/': {
+    scopeLimit: ['The checklist helps identify symptoms, but the cause depends on evidence from your installation.', '检查清单有助于识别症状，实际原因取决于你所在环境中的证据。'],
+    next: ['#first-observations', 'Collect a small, useful report'],
+  },
+};
+
 export default {
+  ...Object.fromEntries(Object.values(guideIntros).map(({scopeLimit}) => scopeLimit)),
   'The experimental Agent workspace is controlled by an administrator and requires additional configuration for analysis.': '实验性 Agent 工作区由管理员控制，分析功能需要额外配置。',
   'View a sample Agent analysis ↗': '查看 Agent 分析示例 ↗',
   'Explore the problem and editor interface': '查看题目与编辑器界面',
@@ -18,6 +49,8 @@ export default {
   'Review submissions': '审阅提交',
   'Inspect submission records and judging statuses in the management console.': '在管理端查看提交记录与评测状态。',
   'Inside the platform': '走进平台',
+  'See UltiCode in practice': '查看 UltiCode 的实际界面',
+  'These interfaces show sample data. Available features depend on the version and configuration.': '这些界面使用示例数据。可用功能取决于版本与配置。',
   'See the work.': '看见实际工作。',
   'From both sides.': '从使用者到管理者。',
   'Explore the interfaces for building and organizing practice. Screenshots show a local development installation with example data.': '查看题目管理与练习浏览界面。截图来自本地开发环境，使用示例数据。',
@@ -41,6 +74,7 @@ export default {
   'Community': '社区',
   'For institutions': '面向机构',
   'Search': '搜索',
+  'Menu': '菜单',
   'Dark mode': '深色模式',
   'Light mode': '浅色模式',
   'Switch color theme': '切换配色主题',
@@ -72,6 +106,11 @@ export default {
   'Sample': '示例',
   'Sample result: Accepted. The example prints 5 for the input 2 3.': '示例结果：通过。输入 2 3 时，示例输出 5。',
   'Interactive illustration, not a live product session. No code is executed.': '此处为交互示意，并非真实产品会话；不会执行代码。',
+  'Self-host UltiCode to give learners one place to practise, submit code and join contests.': '自主部署 UltiCode，让学习者在同一平台练习编程、提交代码并参加比赛。',
+  'Read the problem': '阅读题目',
+  'Write a solution': '编写解答',
+  'Review the verdict': '查看评测结果',
+  'Sample verdict pending': '等待示例判定',
   'Illustrative UltiCode problem and code judging walkthrough': 'UltiCode 题目与代码评测流程示意',
   'Sample student': '示例学生',
   'Source-based, openly documented.': '依据源码，公开说明。',
@@ -186,6 +225,7 @@ export default {
   '23 October 2026 · db1c868 ↗': '2026 年 10 月 23 日 · db1c868 ↗',
   'Project resources': '项目资料',
   'Institutional resources': '机构资料',
+  'Policy resources': '政策资料',
   'Documentation': '文档',
   'Interface showcase': '界面展示',
   'Local verification': '本地验证',
